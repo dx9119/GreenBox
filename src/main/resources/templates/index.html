@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Game UI</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            color: #fff;
+            font-family: sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+        /* Минимальный UI */
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 14px;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        #ui div {
+            margin: 2px 0;
+        }
+        #combat-icon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            cursor: pointer;
+            font-size: 20px;
+            background: rgba(0,0,0,0.6);
+            padding: 4px;
+            border-radius: 4px;
+        }
+        #combat-log {
+            display: none;
+            position: absolute;
+            right: 10px;
+            top: 40px;
+            width: 280px;
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.8);
+            border: 1px solid #444;
+            padding: 6px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+        .log-msg {
+            margin: 2px 0;
+            padding: 2px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .log-msg:last-child {
+            border-bottom: none;
+        }
+        .log-msg.error {
+            color: #ff6b6b;
+        }
+        .log-msg.success {
+            color: #51cf66;
+        }
+        .log-msg.warning {
+            color: #ffd43b;
+        }
+        .log-msg.attack {
+            color: #ff9f43;
+        }
+        .log-msg.result {
+            color: #8b5cf6;
+            font-weight: bold;
+        }
+    </style>
+  <script type="module" crossorigin src="/assets/index-CGoXEIcf.js"></script>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- Мини UI -->
+<div id="ui">
+    <div><b id="player-name">Игрок</b></div>
+    <div>❤️ <span id="hp">0</span></div>
+    <div>⚔️ <span id="dmg">0</span> | 🏃 <span id="spd">0</span></div>
+    <div>💰 <span id="balance">0</span></div>
+    <div>🏆 <span id="win-count">0</span> / 💀 <span id="death-count">0</span></div>
+</div>
+
+<!-- Иконка боевого лога -->
+<div id="combat-icon">⚔️</div>
+
+<div id="combat-log">
+</div>
+
+<!-- Подключение основного скрипта игры -->
+</body>
+</html>
