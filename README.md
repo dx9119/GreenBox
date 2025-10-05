@@ -42,3 +42,48 @@
 - Перейти на [http://localhost:8080/login](http://localhost:8080/login).
 - Ввести `user1:1234`.
 - Инициализация игроков находится в пакете **world**, класс **PlayerInitializer**.
+
+# GreenBox
+
+**GreenBox** is the foundation of an online game built on **WebSocket (STOMP)**, **Three.js**, **Spring Boot/Security**, and **PostgreSQL**.
+
+## Overall Logic of Operation
+- Commands from the client are sent to the server via **WebSocket** (STOMP).
+- After the controller, commands go to special **repositories**.
+- The command repository is implemented via `CommandPool<T>`.
+- From the repository, commands are passed to the **game loop**, which:
+  - calls services to process commands and calculate game logic,
+  - works with game repositories, saves data from game entities to DB entities.
+- During command execution, data is sent to the client via personal **WS channels**.
+- The client updates the character state as it receives data and its own game loop.
+- There are also **information channels**:
+  - PvP log,
+  - weapon reload log,
+  - notifications about exceeding the allowable shooting distance,
+  - notifications about exceeding the attack command limit.
+
+## Project Structure
+- **config** — Security, WebSocket, and simple logger settings.
+- **gameloop** — server game loop, works with threads. Saves player parameters to the DB (every n time).
+- **manager**
+  - `combat` — PvP calculation,
+  - `environment` — calculation of visible positions and objects,
+  - `event` — game events,
+  - `move` — movement in the game world.
+- **model** — models for DB, DTO, game loop models, mappers.
+- **pool** — command repositories, players, weapons, etc. `CommandPoolInitBean` describes repository beans.
+- **world** — game launch controller, player initialization.
+
+## Server Game Logic
+- The server knows the player's position and, after receiving the endpoint from the client, calculates the movement, passing each step back.
+- Movement commands do not accumulate: movement is performed only to one endpoint (if necessary, it can be extended to a series of commands: point A → B → C, etc.). Movement speed depends on the player's speed indicator.
+- Players can attack each other. Upon clicking on an opponent, a command is sent to the server.
+- Only **4 attacks** can be performed in a row, after which time is required to reload the weapon.
+- The battle turn is displayed in the **PvP log**, available by clicking on the swords icon.
+
+![Game Demonstration](game.gif)
+## Launch
+- Run via Maven (`spring-boot:run`).
+- Go to [http://localhost:8080/login](http://localhost:8080/login).
+- Enter `user1:1234`.
+- Player initialization is in the **world** package, class **PlayerInitializer**.
