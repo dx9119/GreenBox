@@ -2,9 +2,6 @@ package com.ukhanov.greenbox.model.weapon.dto;
 
 import java.util.Objects;
 
-/**
- * DTO for {@link com.example.alef.model.weapon.model.Weapon}
- */
 public class WeaponInfo {
     private final String name;
     private final Double damage;
