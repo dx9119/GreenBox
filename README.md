@@ -16,6 +16,7 @@
   - лог перезарядки оружия,
   - уведомления о превышении допустимой дистанции для выстрела,
   - уведомления о превышении лимита команд на атаку.
+  - Архитектура контроллеров и WebSocket ([INFO.md](INFO.md))
 
 ## Структура проекта
 - **config** — настройки Security, WebSocket, простого логгера.
@@ -61,6 +62,7 @@
   - weapon reload log,
   - notifications about exceeding the allowable shooting distance,
   - notifications about exceeding the attack command limit.
+  - Architecture of controllers and WebSocket ([INFO.md](INFO.md))
 
 ## Project Structure
 - **config** — Security, WebSocket, and simple logger settings.
