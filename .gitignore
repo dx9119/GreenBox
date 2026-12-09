@@ -3,6 +3,10 @@
 target/
 bin/
 
+# Фронтенд (Node.js)
+node_modules/
+dist/
+
 # Файлы IntelliJ IDEA
 .idea/
 .gigaide/
