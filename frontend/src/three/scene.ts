@@ -2,16 +2,29 @@ import * as THREE from 'three'
 import type { PlayerGL, PlayerInfo } from '../types'
 import { MovementModel } from '../game/MovementModel'
 import { CameraConfig } from '../config/CameraConfig'
+import { CombatFxConfig } from '../config/CombatFxConfig'
 
 export interface SceneCallbacks {
   onMove(x: number, z: number): void
-  onAttack(name: string): void
+  /**
+   * Атака по врагу. Возвращает false, если выстрел заблокирован
+   * (оружие на перезарядке) — визуальных эффектов не будет.
+   */
+  onAttack(name: string): boolean
 }
 
 interface OtherPlayer {
   group: THREE.Group
   label: PlayerLabel
   movement: MovementModel
+}
+
+/** Временный визуальный эффект (лазер, вспышка) с затуханием. */
+interface Fx {
+  obj: THREE.Mesh
+  materials: THREE.MeshBasicMaterial[]
+  age: number
+  duration: number
 }
 
 /** Текстовый лейбл над головой (имя + HP), обновляемый на лету. */
@@ -73,6 +86,7 @@ export class GameScene {
   private camera: THREE.PerspectiveCamera
   private ground: THREE.Mesh
   private self: THREE.Group
+  private selfBody: THREE.Mesh
   private selfLabel: PlayerLabel
   private selfMovement = new MovementModel()
   private others = new Map<string, OtherPlayer>()
@@ -83,6 +97,10 @@ export class GameScene {
   private camLookAt = new THREE.Vector3()
   private camDesired = new THREE.Vector3()
   private camFocus = new THREE.Vector3()
+  private azimuth = 0
+  private rotating = false
+  private effects: Fx[] = []
+  private attackAnim = 0
   private raf = 0
   private resizeObserver: ResizeObserver
   private disposed = false
@@ -134,13 +152,20 @@ export class GameScene {
     this.scene.add(grid)
 
     // Свой персонаж
-    this.self = this.createPlayerMesh(0x4ade80)
+    const selfParts = this.createPlayerMesh(0x4ade80)
+    this.self = selfParts.group
+    this.selfBody = selfParts.body
     this.selfLabel = new PlayerLabel()
     this.self.add(this.selfLabel.sprite)
     this.scene.add(this.self)
 
     // Обработчики ввода
     this.renderer.domElement.addEventListener('click', this.onClick)
+    this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown)
+    this.renderer.domElement.addEventListener('pointermove', this.onPointerMove)
+    this.renderer.domElement.addEventListener('pointerup', this.onPointerUp)
+    this.renderer.domElement.addEventListener('pointercancel', this.onPointerUp)
+    this.renderer.domElement.addEventListener('contextmenu', this.onContextMenu)
     this.resizeObserver = new ResizeObserver(() => this.onResize())
     this.resizeObserver.observe(container)
   }
@@ -164,13 +189,25 @@ export class GameScene {
         other.group.position.set(p.x, p.y, p.z)
       }
 
+      // Анимация атаки (отдача тела)
+      if (this.attackAnim > 0) {
+        this.attackAnim = Math.max(0, this.attackAnim - dt)
+        const progress = 1 - this.attackAnim / CombatFxConfig.ATTACK_ANIM_S
+        this.selfBody.rotation.x =
+          -Math.sin(progress * Math.PI) * CombatFxConfig.RECOIL_ANGLE
+      }
+
+      // Затухание визуальных эффектов (лазер, вспышки)
+      this.updateEffects(dt)
+
       // Камера следует за ФАКТИЧЕСКОЙ позицией меша, а не за скачковым target
       if (this.selfMovement.initialized) {
         const focus = this.self.position
+        const offset = CameraConfig.rotatedOffset(this.azimuth)
         this.camDesired.set(
-          focus.x + CameraConfig.OFFSET_X,
+          focus.x + offset.x,
           focus.y + CameraConfig.OFFSET_Y,
-          focus.z + CameraConfig.OFFSET_Z,
+          focus.z + offset.z,
         )
         const alpha = CameraConfig.alpha(dt)
         this.camPosition.lerp(this.camDesired, alpha)
@@ -206,7 +243,8 @@ export class GameScene {
       seen.add(info.name)
       let other = this.others.get(info.name)
       if (!other) {
-        const group = this.createPlayerMesh(0xf87171)
+        const parts = this.createPlayerMesh(0xf87171)
+        const group = parts.group
         group.userData.playerName = info.name
         group.position.set(info.position.x, info.position.y, info.position.z)
 
@@ -247,7 +285,16 @@ export class GameScene {
     this.disposed = true
     cancelAnimationFrame(this.raf)
     this.resizeObserver.disconnect()
-    this.renderer.domElement.removeEventListener('click', this.onClick)
+    const canvas = this.renderer.domElement
+    canvas.removeEventListener('click', this.onClick)
+    canvas.removeEventListener('pointerdown', this.onPointerDown)
+    canvas.removeEventListener('pointermove', this.onPointerMove)
+    canvas.removeEventListener('pointerup', this.onPointerUp)
+    canvas.removeEventListener('pointercancel', this.onPointerUp)
+    canvas.removeEventListener('contextmenu', this.onContextMenu)
+
+    for (const fx of this.effects) this.disposeFx(fx)
+    this.effects.length = 0
 
     this.selfLabel.dispose()
     for (const other of this.others.values()) other.label.dispose()
@@ -264,14 +311,17 @@ export class GameScene {
     this.renderer.domElement.remove()
   }
 
-  private createPlayerMesh(color: number): THREE.Group {
+  private createPlayerMesh(color: number): {
+    group: THREE.Group
+    body: THREE.Mesh
+  } {
     const group = new THREE.Group()
     const geo = new THREE.BoxGeometry(0.9, 1.8, 0.9)
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 })
     const body = new THREE.Mesh(geo, mat)
     body.position.y = 0.9
     group.add(body)
-    return group
+    return { group, body }
   }
 
   private onClick = (event: MouseEvent) => {
@@ -290,7 +340,8 @@ export class GameScene {
       while (obj && !obj.userData.playerName) obj = obj.parent
       const name = obj?.userData.playerName as string | undefined
       if (name) {
-        this.callbacks.onAttack(name)
+        const fired = this.callbacks.onAttack(name)
+        if (fired) this.fireShotAt(name)
         return
       }
     }
@@ -301,6 +352,126 @@ export class GameScene {
       const point = groundHits[0].point
       this.callbacks.onMove(Math.round(point.x), Math.round(point.z))
     }
+  }
+
+  /** Выстрел лазера по врагу + анимация атаки (по нажатию). */
+  private fireShotAt(targetName: string) {
+    const target = this.others.get(targetName)
+    const from = new THREE.Vector3(
+      this.self.position.x,
+      this.self.position.y + CombatFxConfig.SHOT_HEIGHT,
+      this.self.position.z,
+    )
+    const to = target
+      ? new THREE.Vector3(
+          target.group.position.x,
+          target.group.position.y + CombatFxConfig.SHOT_HEIGHT,
+          target.group.position.z,
+        )
+      : from.clone().add(new THREE.Vector3(0, 0, -1))
+
+    this.spawnLaser(from, to)
+    this.spawnMuzzleFlash(from)
+    this.attackAnim = CombatFxConfig.ATTACK_ANIM_S
+  }
+
+  /** Луч от стрелка до цели: тонкий цилиндр, затухает за LASER_DURATION_S. */
+  private spawnLaser(from: THREE.Vector3, to: THREE.Vector3) {
+    const direction = to.clone().sub(from)
+    const length = direction.length()
+    if (length < 0.001) return
+
+    const geometry = new THREE.CylinderGeometry(
+      CombatFxConfig.LASER_RADIUS,
+      CombatFxConfig.LASER_RADIUS,
+      length,
+      6,
+      1,
+      true,
+    )
+    const material = new THREE.MeshBasicMaterial({
+      color: CombatFxConfig.LASER_COLOR,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.position.copy(from).add(direction.multiplyScalar(0.5))
+    mesh.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      direction.normalize(),
+    )
+    this.scene.add(mesh)
+    this.effects.push({
+      obj: mesh,
+      materials: [material],
+      age: 0,
+      duration: CombatFxConfig.LASER_DURATION_S,
+    })
+  }
+
+  /** Вспышка у ствола при выстреле. */
+  private spawnMuzzleFlash(at: THREE.Vector3) {
+    const geometry = new THREE.SphereGeometry(CombatFxConfig.FLASH_RADIUS, 8, 8)
+    const material = new THREE.MeshBasicMaterial({
+      color: CombatFxConfig.LASER_COLOR,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.position.copy(at)
+    this.scene.add(mesh)
+    this.effects.push({
+      obj: mesh,
+      materials: [material],
+      age: 0,
+      duration: CombatFxConfig.FLASH_DURATION_S,
+    })
+  }
+
+  private updateEffects(dt: number) {
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      const fx = this.effects[i]
+      fx.age += dt
+      const k = 1 - fx.age / fx.duration
+      if (k <= 0) {
+        this.scene.remove(fx.obj)
+        this.disposeFx(fx)
+        this.effects.splice(i, 1)
+        continue
+      }
+      for (const material of fx.materials) material.opacity = 0.95 * k * k
+    }
+  }
+
+  private disposeFx(fx: Fx) {
+    fx.obj.geometry.dispose()
+    for (const material of fx.materials) material.dispose()
+  }
+
+  // --- Вращение камеры: зажатая ПКМ + движение мыши ---
+
+  private onPointerDown = (event: PointerEvent) => {
+    if (event.button === 2) {
+      this.rotating = true
+      this.renderer.domElement.setPointerCapture(event.pointerId)
+    }
+  }
+
+  private onPointerMove = (event: PointerEvent) => {
+    if (!this.rotating) return
+    this.azimuth -= event.movementX * CameraConfig.ROTATION_SENSITIVITY
+  }
+
+  private onPointerUp = (event: PointerEvent) => {
+    if (event.button === 2) this.rotating = false
+  }
+
+  private onContextMenu = (event: Event) => {
+    event.preventDefault()
   }
 
   private onResize() {

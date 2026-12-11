@@ -235,3 +235,26 @@ body,
     opacity: 0;
   }
 }
+
+/* --- Эффект перезарядки оружия --- */
+.cooldown-indicator {
+  margin-top: 6px;
+  padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid #ffd43b;
+  border-radius: 6px;
+  color: #ffd43b;
+  font-size: 13px;
+  animation: cooldown-pulse 0.3s ease-out;
+}
+
+@keyframes cooldown-pulse {
+  0% {
+    transform: scale(1.12);
+    box-shadow: 0 0 14px rgba(255, 212, 59, 0.8);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: none;
+  }
+}

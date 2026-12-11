@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { GameScene } from '../three/scene'
 import { connection } from '../game/connection'
 import { gameStore } from '../game/store'
+import { gameAudio } from '../game/audio'
 
 export function GameCanvas() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -12,7 +13,16 @@ export function GameCanvas() {
 
     const scene = new GameScene(container, {
       onMove: (x, z) => connection.sendMove(x, z),
-      onAttack: (name) => connection.sendAttack(name),
+      onAttack: (name) => {
+        // оружие на перезарядке — выстрела и эффектов нет
+        if (gameStore.isCooldownActive()) {
+          gameStore.pulseCooldown()
+          if (!gameStore.getState().muted) gameAudio.cooldown()
+          return false
+        }
+        connection.sendAttack(name)
+        return true
+      },
     })
 
     const sync = () => {

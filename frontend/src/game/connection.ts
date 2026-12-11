@@ -52,6 +52,12 @@ export class GameConnection {
 
         client.subscribe('/user/topic/combat', (msg) => {
           const data = JSON.parse(msg.body) as Record<string, unknown>
+          // сообщение о перезарядке оружия (ready=false) запускает локальный кулдаун
+          if ('timeToLeft' in data && 'ready' in data) {
+            gameStore.setCooldown(
+              data.ready === false ? Number(data.timeToLeft ?? 0) : 0,
+            )
+          }
           const formatted = formatCombatMessage(data)
           gameStore.appendLog(formatted.text, formatted.kind)
           this.playFeedback(data)

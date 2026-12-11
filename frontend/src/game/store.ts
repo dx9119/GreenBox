@@ -19,6 +19,10 @@ export interface GameState {
   wsStatus: WsStatus
   muted: boolean
   damageFlash: number
+  /** Эпоха (ms), до которой оружие на перезарядке; 0 — готово. */
+  cooldownUntil: number
+  /** Счётчик попыток атаки в кулдауне — для перезапуска CSS-анимации. */
+  cooldownPulse: number
 }
 
 let state: GameState = {
@@ -28,6 +32,8 @@ let state: GameState = {
   wsStatus: 'disconnected',
   muted: false,
   damageFlash: 0,
+  cooldownUntil: 0,
+  cooldownPulse: 0,
 }
 
 const listeners = new Set<() => void>()
@@ -87,6 +93,20 @@ export const gameStore = {
     set({ damageFlash: state.damageFlash + 1 })
   },
 
+  /** Оружие на перезарядке ещё ms миллисекунд (0 — снять кулдаун). */
+  setCooldown(ms: number) {
+    set({ cooldownUntil: ms > 0 ? Date.now() + ms : 0 })
+  },
+
+  /** Попытка атаки во время кулдауна — пульс эффекта. */
+  pulseCooldown() {
+    set({ cooldownPulse: state.cooldownPulse + 1 })
+  },
+
+  isCooldownActive(): boolean {
+    return Date.now() < state.cooldownUntil
+  },
+
   reset() {
     set({
       me: null,
@@ -94,6 +114,8 @@ export const gameStore = {
       log: [],
       wsStatus: 'disconnected',
       damageFlash: 0,
+      cooldownUntil: 0,
+      cooldownPulse: 0,
     })
   },
 }

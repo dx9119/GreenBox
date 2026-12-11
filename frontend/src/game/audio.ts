@@ -24,6 +24,11 @@ class GameAudio {
     this.tone(880, 0.06, 'sine', 0.05, 0.08)
   }
 
+  /** Попытка выстрела во время перезарядки. */
+  cooldown() {
+    this.tone(180, 0.12, 'square', 0.04)
+  }
+
   win() {
     ;[523, 659, 784].forEach((f, i) => this.tone(f, 0.12, 'sine', 0.06, i * 0.12))
   }
