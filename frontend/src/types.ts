@@ -4,6 +4,8 @@ export interface Position {
   z: number
 }
 
+// Характеристики персонажа (HP, speed, winCount и др.) приходят только
+// от бекенда (info/env) — клиент их не создаёт и не изменяет.
 export interface PlayerInfo {
   name: string
   HP: number

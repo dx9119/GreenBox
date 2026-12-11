@@ -3,7 +3,6 @@ import { gameStore } from './store'
 import { formatCombatMessage } from './combatLog'
 import { gameAudio } from './audio'
 import { backendConfig } from '../config/BackendConfig'
-import { MovementConfig } from '../config/MovementConfig'
 import type { PlayerGL, PlayerInfo, Position } from '../types'
 
 function normalizePlayer(raw: Record<string, unknown>): PlayerGL {
@@ -11,7 +10,7 @@ function normalizePlayer(raw: Record<string, unknown>): PlayerGL {
   return {
     ...(raw as unknown as PlayerGL),
     HP: hp,
-    speed: (raw.speed as number) ?? MovementConfig.DEFAULT_SPEED,
+    speed: raw.speed as number,
     position: (raw.position as Position) ?? { x: 0, y: 0, z: 0 },
   }
 }
@@ -45,7 +44,7 @@ export class GameConnection {
             name: String(p.name),
             HP: (p.HP ?? p.hp ?? 0) as number,
             winCount: (p.winCount ?? 0) as number,
-            speed: (p.speed as number) ?? MovementConfig.DEFAULT_SPEED,
+            speed: p.speed as number,
             position: (p.position as Position) ?? { x: 0, y: 0, z: 0 },
           }))
           gameStore.setOthers(list)
