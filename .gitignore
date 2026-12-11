@@ -3,6 +3,15 @@
 target/
 bin/
 
+# Фронтенд (Node.js)
+node_modules/
+dist/
+
+# Переменные окружения Vite (секреты/локальные настройки)
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
 # Файлы IntelliJ IDEA
 .idea/
 .gigaide/

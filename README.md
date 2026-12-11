@@ -28,7 +28,7 @@
   - `move` — перемещение по игровому миру.
 - **model** — модели для БД, DTO, модели игрового цикла, мапперы.
 - **pool** — хранилища команд, игроков, оружия и т.д. `CommandPoolInitBeen` описывает бины хранилищ.
-- **world** — контроллер запуска игры, инициализация игроков.
+- **world** — инициализация игроков.
 
 ## Серверная игровая логика
 - Сервер знает положение игрока и после получения конечной точки от клиента рассчитывает движение, передавая каждый шаг обратно.
@@ -38,10 +38,39 @@
 - Ход боя отображается в **логе PvP**, доступном по нажатию на иконку мечей.
 
 ![Демонстрация игры](game.gif)
+
+## Структура репозитория
+- **backend/** — серверная часть (Spring Boot).
+- **frontend/** — клиентская часть (React + Three.js), в разработке.
+- **docker/** — Caddyfile и Dockerfile для HTTPS-обвязки клиента и бекенда.
+- **docker-compose.yml** — запуск всего стека через Docker.
+
 ## Запуск
-- Запустить через Maven (`spring-boot:run`).
-- Перейти на [http://localhost:8080/login](http://localhost:8080/login).
-- Ввести `user1:1234`.
+
+### Бекенд
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+### Фронтенд
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Открыть [http://localhost:5173](http://localhost:5173) и войти как `user1:1234`.
+- Клиент обращается к бекенду напрямую (по умолчанию `http://localhost:8080`). Адрес задаётся в `frontend/src/config/BackendConfig.ts` через env-переменные `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` (пример в `frontend/.env.example`). CORS на бекенде уже настроен.
+- Сборка клиента: `npm run build` (результат в `frontend/dist/`).
+
+### Docker (клиент + бекенд по HTTPS)
+```bash
+docker compose up --build
+```
+- Открыть [https://localhost](https://localhost) — статика клиента и API/WS идут через Caddy по HTTPS, `http://localhost` → редирект на HTTPS.
+- Сертификат для `localhost` выпусается внутренним CA Caddy: браузер покажет предупреждение; корневой CA можно получить так: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`.
+- Бекенд наружу не публикуется — только внутренняя сеть compose; клиент в образ собирается с `VITE_BACKEND_HOST=same-origin` (адрес берётся из адреса страницы).
+- Логи: `docker compose logs -f backend`.
 - Инициализация игроков находится в пакете **world**, класс **PlayerInitializer**.
 
 # GreenBox
@@ -74,7 +103,7 @@
   - `move` — movement in the game world.
 - **model** — models for DB, DTO, game loop models, mappers.
 - **pool** — command repositories, players, weapons, etc. `CommandPoolInitBean` describes repository beans.
-- **world** — game launch controller, player initialization.
+- **world** — player initialization.
 
 ## Server Game Logic
 - The server knows the player's position and, after receiving the endpoint from the client, calculates the movement, passing each step back.
@@ -84,8 +113,37 @@
 - The battle turn is displayed in the **PvP log**, available by clicking on the swords icon.
 
 ![Game Demonstration](game.gif)
+
+## Repository Structure
+- **backend/** — server side (Spring Boot).
+- **frontend/** — client side (React + Three.js), under development.
+- **docker/** — Caddyfile and Dockerfile for the HTTPS setup of client and backend.
+- **docker-compose.yml** — runs the whole stack in Docker.
+
 ## Launch
-- Run via Maven (`spring-boot:run`).
-- Go to [http://localhost:8080/login](http://localhost:8080/login).
-- Enter `user1:1234`.
+
+### Backend
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Open [http://localhost:5173](http://localhost:5173) and log in as `user1:1234`.
+- The client talks to the backend directly (default `http://localhost:8080`). The address is configured in `frontend/src/config/BackendConfig.ts` via the `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` env variables (see `frontend/.env.example`). CORS is already enabled on the backend.
+- Client production build: `npm run build` (output in `frontend/dist/`).
+
+### Docker (client + backend over HTTPS)
+```bash
+docker compose up --build
+```
+- Open [https://localhost](https://localhost) — static client files and API/WS are served through Caddy over HTTPS; `http://localhost` redirects to HTTPS.
+- The certificate for `localhost` is issued by Caddy's internal CA: the browser will show a warning; get the root CA with: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`.
+- The backend is not published to the host — it is only reachable inside the compose network; the client image is built with `VITE_BACKEND_HOST=same-origin` (address taken from the page URL).
+- Logs: `docker compose logs -f backend`.
 - Player initialization is in the **world** package, class **PlayerInitializer**.
