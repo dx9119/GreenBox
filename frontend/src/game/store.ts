@@ -25,6 +25,8 @@ export interface GameState {
   cooldownUntil: number
   /** Счётчик попыток атаки в кулдауне — для перезапуска CSS-анимации. */
   cooldownPulse: number
+  /** Цель последней команды перемещения (для подсветки маршрута). */
+  moveTarget: { x: number; z: number } | null
 }
 
 let state: GameState = {
@@ -37,6 +39,7 @@ let state: GameState = {
   damageFlash: 0,
   cooldownUntil: 0,
   cooldownPulse: 0,
+  moveTarget: null,
 }
 
 const listeners = new Set<() => void>()
@@ -110,6 +113,10 @@ export const gameStore = {
     set({ cooldownPulse: state.cooldownPulse + 1 })
   },
 
+  setMoveTarget(target: { x: number; z: number } | null) {
+    set({ moveTarget: target })
+  },
+
   isCooldownActive(): boolean {
     return Date.now() < state.cooldownUntil
   },
@@ -124,6 +131,7 @@ export const gameStore = {
       damageFlash: 0,
       cooldownUntil: 0,
       cooldownPulse: 0,
+      moveTarget: null,
     })
   },
 }

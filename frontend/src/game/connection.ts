@@ -149,6 +149,11 @@ export class GameConnection {
       return
     }
 
+    // После поражения респаун — цель маршрута неактуальна (до muted-ветки)
+    if ('winner' in msg && 'losser' in msg && msg.losser === myName) {
+      gameStore.setMoveTarget(null)
+    }
+
     if (state.muted) return
 
     if ('ready' in msg && msg.ready === true) {

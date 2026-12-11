@@ -12,7 +12,10 @@ export function GameCanvas() {
     if (!container) return
 
     const scene = new GameScene(container, {
-      onMove: (x, z) => connection.sendMove(x, z),
+      onMove: (x, z) => {
+        connection.sendMove(x, z)
+        gameStore.setMoveTarget({ x, z })
+      },
       onAttack: (name) => {
         const state = gameStore.getState()
 
@@ -49,6 +52,17 @@ export function GameCanvas() {
       if (state.me) scene.setSelf(state.me)
       scene.setOthers(Object.values(state.others))
       scene.setAttackRange(state.weapon?.distance ?? null)
+
+      // Серверная позиция достигла цели — подсветку маршрута убираем
+      if (
+        state.moveTarget &&
+        state.me &&
+        state.me.position.x === state.moveTarget.x &&
+        state.me.position.z === state.moveTarget.z
+      ) {
+        gameStore.setMoveTarget(null)
+      }
+      scene.setMoveTarget(gameStore.getState().moveTarget)
     }
 
     sync()

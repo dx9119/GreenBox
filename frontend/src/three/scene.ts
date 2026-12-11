@@ -3,6 +3,7 @@ import type { PlayerGL, PlayerInfo } from '../types'
 import { MovementModel } from '../game/MovementModel'
 import { CameraConfig } from '../config/CameraConfig'
 import { CombatFxConfig } from '../config/CombatFxConfig'
+import { PathConfig } from '../config/PathConfig'
 
 export interface SceneCallbacks {
   onMove(x: number, z: number): void
@@ -103,6 +104,13 @@ export class GameScene {
   private attackAnim = 0
   private rangeRing: THREE.Mesh | null = null
   private attackRange: number | null = null
+  /** Цель маршрута движения (для подсветки клеток). */
+  private moveTarget: { x: number; z: number } | null = null
+  /** Серверная (целая) позиция своего персонажа — начало маршрута. */
+  private selfCell = { x: 0, z: 0 }
+  private pathGeometry: THREE.PlaneGeometry
+  private pathTiles: THREE.Mesh[] = []
+  private pathKey = ''
   private raf = 0
   private resizeObserver: ResizeObserver
   private disposed = false
@@ -154,6 +162,13 @@ export class GameScene {
     const grid = new THREE.GridHelper(120, 120, 0x2f5d3a, 0x1f3f28)
     grid.position.set(0.5, 0.01, 0.5)
     this.scene.add(grid)
+
+    // Общая геометрия плиток подсветки маршрута (наложение цвета на клетки)
+    this.pathGeometry = new THREE.PlaneGeometry(
+      PathConfig.TILE_SIZE,
+      PathConfig.TILE_SIZE,
+    )
+    this.pathGeometry.rotateX(-Math.PI / 2)
 
     // Свой персонаж
     const selfParts = this.createPlayerMesh(0x4ade80)
@@ -209,6 +224,9 @@ export class GameScene {
         this.rangeRing.position.set(this.self.position.x, 0.02, this.self.position.z)
       }
 
+      // Подсветка маршрута движения (пересборка при смене позиции/цели)
+      this.rebuildPath()
+
       // Камера следует за ФАКТИЧЕСКОЙ позицией меша, а не за скачковым target
       if (this.selfMovement.initialized) {
         const focus = this.self.position
@@ -243,6 +261,92 @@ export class GameScene {
       player.position.z,
     )
     this.selfLabel.setText(labelFor(player.name, player.HP))
+    this.selfCell.x = player.position.x
+    this.selfCell.z = player.position.z
+  }
+
+  /** Цель маршрута движения; null — убрать подсветку. */
+  setMoveTarget(target: { x: number; z: number } | null): void {
+    this.moveTarget = target
+    if (!target) {
+      this.pathKey = ''
+      this.hidePathTiles()
+    }
+  }
+
+  /**
+   * Маршрут по-осевыми шагами — как двигает сервер (обе оси за тик):
+   * диагональ к цели, затем прямой остаток.
+   */
+  private static buildPath(
+    from: { x: number; z: number },
+    to: { x: number; z: number },
+  ): { x: number; z: number }[] {
+    const cells: { x: number; z: number }[] = []
+    let x = from.x
+    let z = from.z
+    while ((x !== to.x || z !== to.z) && cells.length < PathConfig.MAX_CELLS) {
+      if (x !== to.x) x += Math.sign(to.x - x)
+      if (z !== to.z) z += Math.sign(to.z - z)
+      cells.push({ x, z })
+    }
+    return cells
+  }
+
+  private rebuildPath(): void {
+    const target = this.moveTarget
+    if (!target) {
+      if (this.pathKey !== '') {
+        this.pathKey = ''
+        this.hidePathTiles()
+      }
+      return
+    }
+
+    const key = `${this.selfCell.x},${this.selfCell.z}|${target.x},${target.z}`
+    if (key === this.pathKey) return
+    this.pathKey = key
+
+    const cells = GameScene.buildPath(this.selfCell, target)
+    this.ensurePathTiles(cells.length)
+    const n = cells.length
+    for (let i = 0; i < n; i++) {
+      const tile = this.pathTiles[i]
+      const mat = tile.material as THREE.MeshBasicMaterial
+      if (i === n - 1) {
+        // Клетка назначения — самая яркая
+        mat.color.setHex(PathConfig.TARGET_COLOR)
+        mat.opacity = PathConfig.TARGET_OPACITY
+      } else {
+        // Промежуточные — нейтральные, яркость растёт к цели
+        mat.color.setHex(PathConfig.NEUTRAL_COLOR)
+        mat.opacity = PathConfig.neutralOpacity(n > 1 ? i / (n - 1) : 1)
+      }
+      tile.position.set(cells[i].x, PathConfig.TILE_Y, cells[i].z)
+      tile.visible = true
+    }
+    for (let i = n; i < this.pathTiles.length; i++) {
+      this.pathTiles[i].visible = false
+    }
+  }
+
+  private ensurePathTiles(count: number): void {
+    while (this.pathTiles.length < count) {
+      const material = new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+      const tile = new THREE.Mesh(this.pathGeometry, material)
+      tile.visible = false
+      this.scene.add(tile)
+      this.pathTiles.push(tile)
+    }
+  }
+
+  private hidePathTiles(): void {
+    for (const tile of this.pathTiles) tile.visible = false
   }
 
   /**
@@ -338,6 +442,13 @@ export class GameScene {
 
     for (const fx of this.effects) this.disposeFx(fx)
     this.effects.length = 0
+
+    this.pathGeometry.dispose()
+    for (const tile of this.pathTiles) {
+      ;(tile.material as THREE.Material).dispose()
+      this.scene.remove(tile)
+    }
+    this.pathTiles.length = 0
 
     this.selfLabel.dispose()
     for (const other of this.others.values()) other.label.dispose()
