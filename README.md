@@ -42,7 +42,6 @@
 ## Структура репозитория
 - **backend/** — серверная часть (Spring Boot).
 - **frontend/** — клиентская часть (React + Three.js), в разработке.
-- **frontend/legacy-build/** — старый скомпилированный клиент, сохранён как референс (исходники потеряны).
 - **docker/** — Caddyfile и Dockerfile для HTTPS-обвязки клиента и бекенда.
 - **docker-compose.yml** — запуск всего стека через Docker.
 
@@ -118,7 +117,6 @@ docker compose up --build
 ## Repository Structure
 - **backend/** — server side (Spring Boot).
 - **frontend/** — client side (React + Three.js), under development.
-- **frontend/legacy-build/** — old compiled client, kept as a reference (sources lost).
 - **docker/** — Caddyfile and Dockerfile for the HTTPS setup of client and backend.
 - **docker-compose.yml** — runs the whole stack in Docker.
 
