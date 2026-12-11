@@ -38,8 +38,14 @@
 - Ход боя отображается в **логе PvP**, доступном по нажатию на иконку мечей.
 
 ![Демонстрация игры](game.gif)
+
+## Структура репозитория
+- **backend/** — серверная часть (Spring Boot).
+- **frontend/** — клиентская часть (React + Three.js), в разработке.
+- **frontend/legacy-build/** — старый скомпилированный клиент, сохранён как референс (исходники потеряны).
+
 ## Запуск
-- Запустить через Maven (`spring-boot:run`).
+- Запустить бекенд из каталога `backend/` через Maven (`spring-boot:run`).
 - Перейти на [http://localhost:8080/login](http://localhost:8080/login).
 - Ввести `user1:1234`.
 - Инициализация игроков находится в пакете **world**, класс **PlayerInitializer**.
@@ -84,8 +90,14 @@
 - The battle turn is displayed in the **PvP log**, available by clicking on the swords icon.
 
 ![Game Demonstration](game.gif)
+
+## Repository Structure
+- **backend/** — server side (Spring Boot).
+- **frontend/** — client side (React + Three.js), under development.
+- **frontend/legacy-build/** — old compiled client, kept as a reference (sources lost).
+
 ## Launch
-- Run via Maven (`spring-boot:run`).
+- Run the backend from the `backend/` directory via Maven (`spring-boot:run`).
 - Go to [http://localhost:8080/login](http://localhost:8080/login).
 - Enter `user1:1234`.
 - Player initialization is in the **world** package, class **PlayerInitializer**.
