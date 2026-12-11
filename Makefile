@@ -39,5 +39,6 @@ clean:
 	cd backend && mvn -q clean
 	rm -rf frontend/dist
 
+## Список доступных команд
 help:
-	@grep -E '^## ' Makefile | sed 's/^## /  make /'
+	@awk '/^## /{d=substr($$0,4); getline l; sub(/:.*/,"",l); printf "  make %-9s — %s\n", l, d}' Makefile

@@ -10,6 +10,6 @@ ARG VITE_BACKEND_HOST=same-origin
 ENV VITE_BACKEND_HOST=${VITE_BACKEND_HOST}
 RUN npm run build
 
-FROM caddy:2-alpine
+FROM caddy:2.11-alpine
 COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY --from=frontend /app/dist /srv

@@ -68,13 +68,13 @@
 ### Бекенд (`backend/pom.xml`)
 | Библиотека | Версия |
 |---|---|
-| Java | 24 |
-| Spring Boot (parent, включая Spring Framework, Security, WebSocket, JPA, Validation) | 3.5.5 |
+| Java | 25 |
+| Spring Boot (parent, включая Spring Framework, Security, WebSocket, JPA, Validation) | 4.1.3 |
 | MapStruct | 1.6.3 |
-| H2 | 2.3.232 |
-| PostgreSQL JDBC | 42.7.7 |
-| JUnit Jupiter | 5.10.0 |
-| Mockito (+ JUnit 5 интеграция) | 5.10.0 |
+| H2 | 2.5.252 |
+| PostgreSQL JDBC | 42.7.15 |
+| JUnit Jupiter | 6.1.3 |
+| Mockito (+ JUnit Jupiter интеграция) | 5.25.0 |
 | spring-security-test | управляется Spring Boot |
 
 ### Клиент (`frontend/package.json`)
@@ -91,10 +91,10 @@
 ### Сборка и Docker
 | Инструмент | Версия (образ) |
 |---|---|
-| Maven (сборка бекенда) | 3.9.11 (eclipse-temurin-24-alpine) |
-| JRE бекенда | eclipse-temurin 24-alpine |
+| Maven (сборка бекенда) | 3.9.16 (eclipse-temurin-25-alpine) |
+| JRE бекенда | eclipse-temurin 25-alpine |
 | Node (сборка клиента) | 24-alpine |
-| Caddy (HTTPS-прокси) | 2-alpine |
+| Caddy (HTTPS-прокси) | 2.11-alpine |
 
 ## Запуск
 
@@ -204,13 +204,13 @@ The client lives in **frontend/** — written with **React + Three.js**; it is n
 ### Backend (`backend/pom.xml`)
 | Library | Version |
 |---|---|
-| Java | 24 |
-| Spring Boot (parent; includes Spring Framework, Security, WebSocket, JPA, Validation) | 3.5.5 |
+| Java | 25 |
+| Spring Boot (parent; includes Spring Framework, Security, WebSocket, JPA, Validation) | 4.1.3 |
 | MapStruct | 1.6.3 |
-| H2 | 2.3.232 |
-| PostgreSQL JDBC | 42.7.7 |
-| JUnit Jupiter | 5.10.0 |
-| Mockito (+ JUnit 5 integration) | 5.10.0 |
+| H2 | 2.5.252 |
+| PostgreSQL JDBC | 42.7.15 |
+| JUnit Jupiter | 6.1.3 |
+| Mockito (+ JUnit Jupiter integration) | 5.25.0 |
 | spring-security-test | managed by Spring Boot |
 
 ### Frontend (`frontend/package.json`)
@@ -227,10 +227,10 @@ The client lives in **frontend/** — written with **React + Three.js**; it is n
 ### Build & Docker
 | Tool | Version (image) |
 |---|---|
-| Maven (backend build) | 3.9.11 (eclipse-temurin-24-alpine) |
-| Backend JRE | eclipse-temurin 24-alpine |
+| Maven (backend build) | 3.9.16 (eclipse-temurin-25-alpine) |
+| Backend JRE | eclipse-temurin 25-alpine |
 | Node (frontend build) | 24-alpine |
-| Caddy (HTTPS proxy) | 2-alpine |
+| Caddy (HTTPS proxy) | 2.11-alpine |
 
 ## Launch
 
