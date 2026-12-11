@@ -42,7 +42,7 @@
 ### Бой
 - При клике на противника отправляется команда на сервер; сервер проверяет **дистанцию** (евклидово расстояние не больше дальности оружия; ровно на границе — попадание) и **кулдаун**.
 - Подряд могут быть выполнены не более **4 атак** без кулдауна, дальше — перезарядка по `shootSpeed` оружия.
-- Характеристики оружия (включая дальность) клиент получает только в **личном** WS-канале; другим игрокам они не видны.
+- Характеристики оружия (включая дальность) входят в info-сообщение, которое сервер отправляет только владельцу через его канал `/user/topic/info`; другим игрокам они не приходят.
 - Ход боя отображается в **логе PvP**, доступном по нажатию на иконку мечей.
 
 ### Персонажи
@@ -64,19 +64,37 @@
 
 ## Запуск
 
+### Быстро (Makefile)
+```bash
+make          # поднять весь стек по HTTPS (docker compose up --build -d)
+make down     # остановить
+make logs     # логи бекенда
+make help     # список всех команд
+```
+
 ### Бекенд
 ```bash
 cd backend
 mvn spring-boot:run
 ```
 
-### Docker (весь стек по HTTPS)
+### Фронтенд
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Открыть [http://localhost:5173](http://localhost:5173) и войти как `user1:1234`.
+- Клиент обращается к бекенду напрямую (по умолчанию `http://localhost:8080`). Адрес задаётся в `frontend/src/config/BackendConfig.ts` через env-переменные `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` (пример в `frontend/.env.example`). CORS на бекенде уже настроен.
+- Сборка клиента: `npm run build` (результат в `frontend/dist/`).
+
+### Docker (клиент + бекенд по HTTPS)
 ```bash
 docker compose up --build
 ```
 - Открыть [https://localhost](https://localhost) — статика клиента и API/WS идут через Caddy по HTTPS, `http://localhost` → редирект на HTTPS.
 - Сертификат для `localhost` выпусается внутренним CA Caddy: браузер покажет предупреждение; корневой CA можно получить так: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`.
-- Бекенд наружу не публикуется — только внутренняя сеть compose.
+- Бекенд наружу не публикуется — только внутренняя сеть compose; клиент в образ собирается с `VITE_BACKEND_HOST=same-origin` (адрес берётся из адреса страницы).
 - Логи: `docker compose logs -f backend`.
 - Инициализация игроков находится в пакете **world**, класс **PlayerInitializer**.
 
@@ -126,7 +144,7 @@ The client lives in **frontend/** — written with **React + Three.js**; it is n
 ### Combat
 - Clicking an opponent sends a command to the server; the server checks the **distance** (Euclidean distance must not exceed the weapon range; exactly on the boundary counts as a hit) and the **cooldown**.
 - Up to **4 attacks** can be performed in a row without a cooldown, after which the weapon reloads according to its `shootSpeed`.
-- Weapon stats (including range) are sent to the client only over the **personal** WS channel; they are hidden from other players.
+- Weapon stats (including range) are part of the info message the server sends only to its owner over `/user/topic/info`; other players never receive them.
 - The battle turn is displayed in the **PvP log**, available by clicking on the swords icon.
 
 ### Characters
@@ -148,18 +166,36 @@ The client lives in **frontend/** — written with **React + Three.js**; it is n
 
 ## Launch
 
+### Quick start (Makefile)
+```bash
+make          # bring the whole stack up over HTTPS (docker compose up --build -d)
+make down     # stop it
+make logs     # backend logs
+make help     # list all commands
+```
+
 ### Backend
 ```bash
 cd backend
 mvn spring-boot:run
 ```
 
-### Docker (whole stack over HTTPS)
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Open [http://localhost:5173](http://localhost:5173) and log in as `user1:1234`.
+- The client talks to the backend directly (default `http://localhost:8080`). The address is configured in `frontend/src/config/BackendConfig.ts` via the `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` env variables (see `frontend/.env.example`). CORS is already enabled on the backend.
+- Client production build: `npm run build` (output in `frontend/dist/`).
+
+### Docker (client + backend over HTTPS)
 ```bash
 docker compose up --build
 ```
 - Open [https://localhost](https://localhost) — static client files and API/WS are served through Caddy over HTTPS; `http://localhost` redirects to HTTPS.
 - The certificate for `localhost` is issued by Caddy's internal CA: the browser will show a warning; get the root CA with: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`.
-- The backend is not published to the host — it is only reachable inside the compose network.
+- The backend is not published to the host — it is only reachable inside the compose network; the client image is built with `VITE_BACKEND_HOST=same-origin` (address taken from the page URL).
 - Logs: `docker compose logs -f backend`.
 - Player initialization is in the **world** package, class **PlayerInitializer**.
