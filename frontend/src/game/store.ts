@@ -17,6 +17,8 @@ export interface GameState {
   others: Record<string, PlayerInfo>
   log: LogEntry[]
   wsStatus: WsStatus
+  muted: boolean
+  damageFlash: number
 }
 
 let state: GameState = {
@@ -24,6 +26,8 @@ let state: GameState = {
   others: {},
   log: [],
   wsStatus: 'disconnected',
+  muted: false,
+  damageFlash: 0,
 }
 
 const listeners = new Set<() => void>()
@@ -75,8 +79,22 @@ export const gameStore = {
     set({ log: [...state.log.slice(-99), entry] })
   },
 
+  toggleMuted() {
+    set({ muted: !state.muted })
+  },
+
+  flashDamage() {
+    set({ damageFlash: state.damageFlash + 1 })
+  },
+
   reset() {
-    set({ me: null, others: {}, log: [], wsStatus: 'disconnected' })
+    set({
+      me: null,
+      others: {},
+      log: [],
+      wsStatus: 'disconnected',
+      damageFlash: 0,
+    })
   },
 }
 

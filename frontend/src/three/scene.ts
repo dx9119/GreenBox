@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { PlayerInfo, Position } from '../types'
+import type { PlayerGL, PlayerInfo } from '../types'
 
 export interface SceneCallbacks {
   onMove(x: number, z: number): void
@@ -8,28 +8,59 @@ export interface SceneCallbacks {
 
 interface OtherPlayer {
   group: THREE.Group
+  label: PlayerLabel
   target: THREE.Vector3
 }
 
-function makeLabel(text: string): THREE.Sprite {
-  const canvas = document.createElement('canvas')
-  const ctx = canvas.getContext('2d')!
-  ctx.font = 'bold 48px sans-serif'
-  const width = Math.ceil(ctx.measureText(text).width) + 16
-  canvas.width = width
-  canvas.height = 64
-  const c = canvas.getContext('2d')!
-  c.font = 'bold 48px sans-serif'
-  c.fillStyle = '#ffffff'
-  c.textBaseline = 'middle'
-  c.fillText(text, 8, 32)
+/** Текстовый лейбл над головой (имя + HP), обновляемый на лету. */
+class PlayerLabel {
+  readonly sprite: THREE.Sprite
+  private canvas: HTMLCanvasElement
+  private ctx: CanvasRenderingContext2D
+  private texture: THREE.CanvasTexture
+  private lastText = ''
 
-  const texture = new THREE.CanvasTexture(canvas)
-  const material = new THREE.SpriteMaterial({ map: texture, depthTest: false })
-  const sprite = new THREE.Sprite(material)
-  sprite.scale.set((width / 64) * 1.1, 1.1, 1)
-  sprite.position.y = 2.4
-  return sprite
+  constructor() {
+    this.canvas = document.createElement('canvas')
+    this.canvas.width = 512
+    this.canvas.height = 128
+    this.ctx = this.canvas.getContext('2d')!
+    this.texture = new THREE.CanvasTexture(this.canvas)
+    const material = new THREE.SpriteMaterial({
+      map: this.texture,
+      depthTest: false,
+      transparent: true,
+    })
+    this.sprite = new THREE.Sprite(material)
+    this.sprite.scale.set(4, 1, 1)
+    this.sprite.position.y = 2.6
+  }
+
+  setText(text: string) {
+    if (text === this.lastText) return
+    this.lastText = text
+
+    const { ctx, canvas } = this
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.font = 'bold 56px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 8
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)'
+    ctx.strokeText(text, canvas.width / 2, canvas.height / 2)
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2)
+    this.texture.needsUpdate = true
+  }
+
+  dispose() {
+    this.texture.dispose()
+    ;(this.sprite.material as THREE.SpriteMaterial).dispose()
+  }
+}
+
+function labelFor(name: string, hp: number): string {
+  return `${name} (${Math.max(0, Math.ceil(hp))}HP)`
 }
 
 export class GameScene {
@@ -40,6 +71,7 @@ export class GameScene {
   private camera: THREE.PerspectiveCamera
   private ground: THREE.Mesh
   private self: THREE.Group
+  private selfLabel: PlayerLabel
   private selfTarget = new THREE.Vector3(2, 0, 0)
   private others = new Map<string, OtherPlayer>()
   private raycaster = new THREE.Raycaster()
@@ -90,6 +122,8 @@ export class GameScene {
 
     // Свой персонаж
     this.self = this.createPlayerMesh(0x4ade80)
+    this.selfLabel = new PlayerLabel()
+    this.self.add(this.selfLabel.sprite)
     this.self.position.copy(this.selfTarget)
     this.scene.add(this.self)
 
@@ -126,8 +160,13 @@ export class GameScene {
     animate()
   }
 
-  setSelf(pos: Position) {
-    this.selfTarget.set(pos.x, pos.y ?? 0, pos.z)
+  setSelf(player: PlayerGL) {
+    this.selfTarget.set(
+      player.position.x,
+      player.position.y ?? 0,
+      player.position.z,
+    )
+    this.selfLabel.setText(labelFor(player.name, player.HP))
   }
 
   setOthers(list: PlayerInfo[]) {
@@ -137,18 +176,24 @@ export class GameScene {
       seen.add(info.name)
       let other = this.others.get(info.name)
       if (!other) {
-        const group = this.createPlayerMesh(0xf87171, info.name)
+        const group = this.createPlayerMesh(0xf87171)
         group.userData.playerName = info.name
         group.position.set(info.position.x, info.position.y, info.position.z)
+
+        const label = new PlayerLabel()
+        group.add(label.sprite)
+
         this.scene.add(group)
-        other = { group, target: group.position.clone() }
+        other = { group, label, target: group.position.clone() }
         this.others.set(info.name, other)
       }
       other.target.set(info.position.x, info.position.y, info.position.z)
+      other.label.setText(labelFor(info.name, info.HP))
     }
 
     for (const [name, other] of this.others) {
       if (!seen.has(name)) {
+        other.label.dispose()
         this.scene.remove(other.group)
         this.others.delete(name)
       }
@@ -160,30 +205,29 @@ export class GameScene {
     cancelAnimationFrame(this.raf)
     this.resizeObserver.disconnect()
     this.renderer.domElement.removeEventListener('click', this.onClick)
+
+    this.selfLabel.dispose()
+    for (const other of this.others.values()) other.label.dispose()
+
     this.scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh || obj instanceof THREE.Sprite) {
+      if (obj instanceof THREE.Mesh) {
         obj.geometry.dispose()
         const mat = obj.material
         if (Array.isArray(mat)) mat.forEach((m) => m.dispose())
-        else {
-          const m = mat as THREE.MeshStandardMaterial & { map?: THREE.Texture }
-          m.map?.dispose()
-          m.dispose()
-        }
+        else mat.dispose()
       }
     })
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }
 
-  private createPlayerMesh(color: number, label?: string): THREE.Group {
+  private createPlayerMesh(color: number): THREE.Group {
     const group = new THREE.Group()
     const geo = new THREE.BoxGeometry(0.9, 1.8, 0.9)
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 })
     const body = new THREE.Mesh(geo, mat)
     body.position.y = 0.9
     group.add(body)
-    if (label) group.add(makeLabel(label))
     return group
   }
 

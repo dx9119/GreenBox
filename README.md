@@ -59,7 +59,7 @@ npm install
 npm run dev
 ```
 - Открыть [http://localhost:5173](http://localhost:5173) и войти как `user1:1234`.
-- Vite проксирует `/login`, `/logout` и WebSocket `/ws-game` на бекенд (localhost:8080), поэтому бекенд должен быть запущен заранее.
+- Клиент обращается к бекенду напрямую (по умолчанию `http://localhost:8080`). Адрес задаётся в `frontend/src/config/BackendConfig.ts` через env-переменные `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` (пример в `frontend/.env.example`). CORS на бекенде уже настроен.
 - Сборка клиента: `npm run build` (результат в `frontend/dist/`).
 - Инициализация игроков находится в пакете **world**, класс **PlayerInitializer**.
 
@@ -124,6 +124,6 @@ npm install
 npm run dev
 ```
 - Open [http://localhost:5173](http://localhost:5173) and log in as `user1:1234`.
-- Vite proxies `/login`, `/logout`, and the `/ws-game` WebSocket to the backend (localhost:8080), so the backend must be running first.
+- The client talks to the backend directly (default `http://localhost:8080`). The address is configured in `frontend/src/config/BackendConfig.ts` via the `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` env variables (see `frontend/.env.example`). CORS is already enabled on the backend.
 - Client production build: `npm run build` (output in `frontend/dist/`).
 - Player initialization is in the **world** package, class **PlayerInitializer**.

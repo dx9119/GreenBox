@@ -197,3 +197,41 @@ body,
 .logout-button:hover {
   border-color: #ff6b6b;
 }
+
+.sound-button {
+  position: absolute;
+  top: 10px;
+  right: 52px;
+  cursor: pointer;
+  font-size: 18px;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+/* Вспышка при получении урона */
+.damage-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 40%,
+    rgba(255, 0, 0, 0.45) 100%
+  );
+  opacity: 0;
+}
+
+.damage-flash.active {
+  animation: damage-flash 0.45s ease-out forwards;
+}
+
+@keyframes damage-flash {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

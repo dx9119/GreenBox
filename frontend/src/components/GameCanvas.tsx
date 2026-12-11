@@ -17,7 +17,7 @@ export function GameCanvas() {
 
     const sync = () => {
       const state = gameStore.getState()
-      if (state.me) scene.setSelf(state.me.position)
+      if (state.me) scene.setSelf(state.me)
       scene.setOthers(Object.values(state.others))
     }
 

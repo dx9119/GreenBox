@@ -1,14 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// Адрес бекенда задаётся на клиенте: src/config/BackendConfig.ts
+// (env-переменные VITE_BACKEND_HOST / VITE_BACKEND_PORT / VITE_BACKEND_SECURE)
 export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    proxy: {
-      '/ws-game': { target: 'ws://localhost:8080', ws: true },
-      '/login': { target: 'http://localhost:8080' },
-      '/logout': { target: 'http://localhost:8080' },
-    },
   },
 })

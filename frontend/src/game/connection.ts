@@ -1,6 +1,8 @@
 import { Client } from '@stomp/stompjs'
 import { gameStore } from './store'
 import { formatCombatMessage } from './combatLog'
+import { gameAudio } from './audio'
+import { backendConfig } from '../config/BackendConfig'
 import type { PlayerGL, PlayerInfo, Position } from '../types'
 
 function normalizePlayer(raw: Record<string, unknown>): PlayerGL {
@@ -19,9 +21,8 @@ export class GameConnection {
   connect() {
     if (this.client) return
 
-    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
     const client = new Client({
-      brokerURL: `${protocol}://${window.location.host}/ws-game/websocket`,
+      brokerURL: backendConfig.wsUrl,
       reconnectDelay: 3000,
       onConnect: () => {
         gameStore.setWsStatus('connected')
@@ -48,8 +49,10 @@ export class GameConnection {
         })
 
         client.subscribe('/user/topic/combat', (msg) => {
-          const formatted = formatCombatMessage(JSON.parse(msg.body))
+          const data = JSON.parse(msg.body) as Record<string, unknown>
+          const formatted = formatCombatMessage(data)
           gameStore.appendLog(formatted.text, formatted.kind)
+          this.playFeedback(data)
         })
 
         this.requestInfo()
@@ -114,6 +117,41 @@ export class GameConnection {
       body: JSON.stringify(command),
     })
     gameStore.appendLog(`Атака по цели "${targetNick}"`, 'attack')
+    if (!gameStore.getState().muted) gameAudio.attack()
+  }
+
+  private playFeedback(msg: Record<string, unknown>) {
+    const state = gameStore.getState()
+    const myName = state.me?.name
+    const isCost = 'cost' in msg && 'from' in msg && 'to' in msg
+
+    if (isCost) {
+      if (msg.to === myName) {
+        gameStore.flashDamage()
+        if (!state.muted) gameAudio.hit()
+      } else if (msg.from === myName && !state.muted) {
+        gameAudio.attack()
+      }
+      return
+    }
+
+    if (state.muted) return
+
+    if ('ready' in msg && msg.ready === true) {
+      gameAudio.ready()
+      return
+    }
+
+    if ('winner' in msg && 'losser' in msg) {
+      if (msg.losser === myName) gameAudio.death()
+      else if (msg.winner === myName) gameAudio.win()
+      return
+    }
+
+    if ('message' in msg && !('from' in msg)) {
+      // KamikazeResult
+      gameAudio.death()
+    }
   }
 
   private stopInfoTimer() {
