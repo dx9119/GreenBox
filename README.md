@@ -61,6 +61,7 @@
 - **frontend/** — клиентская часть (React + Three.js).
 - **docker/** — Caddyfile и Dockerfile для HTTPS-обвязки.
 - **docker-compose.yml** — запуск всего стека через Docker.
+- **Makefile** — быстрый запуск одной командой (`make`, `make help`).
 
 ## Запуск
 
@@ -163,6 +164,7 @@ The client lives in **frontend/** — written with **React + Three.js**; it is n
 - **frontend/** — client side (React + Three.js).
 - **docker/** — Caddyfile and Dockerfile for the HTTPS setup.
 - **docker-compose.yml** — runs the whole stack in Docker.
+- **Makefile** — one-command quick start (`make`, `make help`).
 
 ## Launch
 
