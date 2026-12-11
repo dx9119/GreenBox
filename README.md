@@ -1,48 +1,65 @@
 # GreenBox
 
-**GreenBox** — основа онлайн-игры, построенной на **WebSocket (STOMP)**, **Three.js**, **Spring Boot/Security** и **PostgreSQL**.
+**GreenBox** — сервер онлайн-игры: игровая логика, движение, PvP-бой и окружение. Построен на **Spring Boot/Security**, **WebSocket (STOMP)** и **H2** (in-memory; СУБД меняется в `backend/src/main/resources/application.properties`).
+
+Клиент лежит в **frontend/** — написан на **React + Three.js**; в этом README подробно не описывается.
 
 ## Общая логика работы
-- Команды от клиента отправляются на сервер через **WebSocket** (STOMP).
+- Команды от клиента приходят на сервер через **WebSocket** (STOMP).
 - После контроллера команды попадают в специальные **хранилища**.
 - Хранилище команд реализовано через `CommandPool<T>`.
 - Из хранилища команды передаются в **игровой цикл**, который:
   - вызывает сервисы для обработки команд и расчёта игровой логики,
   - работает с игровыми хранилищами, сохраняет данные из игровых сущностей в сущности БД.
 - В процессе выполнения команд данные отправляются клиенту по личным **WS-каналам**.
-- Клиент обновляет состояние персонажа по мере получения данных и своего игрового цикла.
 - Также существуют **информационные каналы**:
   - лог PvP,
   - лог перезарядки оружия,
   - уведомления о превышении допустимой дистанции для выстрела,
   - уведомления о превышении лимита команд на атаку.
-  - Архитектура контроллеров и WebSocket ([INFO.md](INFO.md))
+- Архитектура контроллеров и WebSocket: [INFO.md](INFO.md).
 
-## Структура проекта
-- **config** — настройки Security, WebSocket, простого логгера.
-- **gameloop** — игровой цикл сервера, работает с потоками. Сохраняет параметры игроков в БД (раз в n времени).
+## Структура бекенда
+- **config** — настройки Security, WebSocket, логгера и игровые конфиги (`game`: длина тика, параметры лечения и т.п.).
+- **gameloop** — игровой цикл сервера: разбор очередей команд по тикам, расчёт логики, периодическое сохранение состояния в БД.
 - **manager**
-  - `combat` — расчёт PvP,
-  - `environment` — расчёт видимых позиций и объектов,
-  - `event` — игровые события,
+  - `combat` — расчёт PvP: дистанция, урон, кулдаун и лимит атак,
+  - `environment` — расчёт видимых позиций и объектов, личная инфо персонажа,
+  - `event` — игровые события (результаты PvP, лечение),
+  - `heal` — постепенное лечение победителя,
   - `move` — перемещение по игровому миру.
 - **model** — модели для БД, DTO, модели игрового цикла, мапперы.
 - **pool** — хранилища команд, игроков, оружия и т.д. `CommandPoolInitBeen` описывает бины хранилищ.
 - **world** — инициализация игроков.
+- **exception** — игровые исключения.
 
 ## Серверная игровая логика
-- Сервер знает положение игрока и после получения конечной точки от клиента рассчитывает движение, передавая каждый шаг обратно.
-- Команды перемещения не накапливаются: движение выполняется только к одной конечной точке (при необходимости можно расширить до серии команд: точка A → B → C и т.д.). Скорость перемещения зависит от показателя скорости игрока.
-- Игроки могут атаковать друг друга. При клике на противника отправляется команда на сервер.
-- Подряд могут быть выполнены только **4 атаки**, после чего требуется время на перезарядку оружия.
+
+### Движение
+- Сервер — единственный источник истины: клиент присылает только конечную точку, сервер считает шаги (тик 200 мс, ±1 по каждой из осей) и возвращает позицию.
+- Скорость шага зависит от характеристики скорости игрока. Команды не накапливаются: движение выполняется только к одной конечной точке.
+
+### Бой
+- При клике на противника отправляется команда на сервер; сервер проверяет **дистанцию** (евклидово расстояние не больше дальности оружия; ровно на границе — попадание) и **кулдаун**.
+- Подряд могут быть выполнены не более **4 атак** без кулдауна, дальше — перезарядка по `shootSpeed` оружия.
+- Характеристики оружия (включая дальность) клиент получает только в **личном** WS-канале; другим игрокам они не видны.
 - Ход боя отображается в **логе PvP**, доступном по нажатию на иконку мечей.
+
+### Персонажи
+- Все характеристики (HP, maxHP, скорость, позиция) хранятся только на сервере.
+- Смерть — респаун с HP 10. Победитель PvP лечится: 25% от maxHP проигравшего за 60 секунд по тикам, потолок — его собственный maxHP.
+
+### WS-каналы
+- **личные** — инфо о персонаже и оружии, собственная позиция, результаты команд;
+- **общий окружение (env)** — то, что видно игроку;
+- **боевые уведомления** — лог PvP, кулдаун оружия, превышение дистанции, лимит атак.
 
 ![Демонстрация игры](game.gif)
 
 ## Структура репозитория
-- **backend/** — серверная часть (Spring Boot).
-- **frontend/** — клиентская часть (React + Three.js), в разработке.
-- **docker/** — Caddyfile и Dockerfile для HTTPS-обвязки клиента и бекенда.
+- **backend/** — серверная часть (Spring Boot), основа проекта.
+- **frontend/** — клиентская часть (React + Three.js).
+- **docker/** — Caddyfile и Dockerfile для HTTPS-обвязки.
 - **docker-compose.yml** — запуск всего стека через Docker.
 
 ## Запуск
@@ -53,29 +70,23 @@ cd backend
 mvn spring-boot:run
 ```
 
-### Фронтенд
-```bash
-cd frontend
-npm install
-npm run dev
-```
-- Открыть [http://localhost:5173](http://localhost:5173) и войти как `user1:1234`.
-- Клиент обращается к бекенду напрямую (по умолчанию `http://localhost:8080`). Адрес задаётся в `frontend/src/config/BackendConfig.ts` через env-переменные `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` (пример в `frontend/.env.example`). CORS на бекенде уже настроен.
-- Сборка клиента: `npm run build` (результат в `frontend/dist/`).
-
-### Docker (клиент + бекенд по HTTPS)
+### Docker (весь стек по HTTPS)
 ```bash
 docker compose up --build
 ```
 - Открыть [https://localhost](https://localhost) — статика клиента и API/WS идут через Caddy по HTTPS, `http://localhost` → редирект на HTTPS.
 - Сертификат для `localhost` выпусается внутренним CA Caddy: браузер покажет предупреждение; корневой CA можно получить так: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`.
-- Бекенд наружу не публикуется — только внутренняя сеть compose; клиент в образ собирается с `VITE_BACKEND_HOST=same-origin` (адрес берётся из адреса страницы).
+- Бекенд наружу не публикуется — только внутренняя сеть compose.
 - Логи: `docker compose logs -f backend`.
 - Инициализация игроков находится в пакете **world**, класс **PlayerInitializer**.
 
+---
+
 # GreenBox
 
-**GreenBox** is the foundation of an online game built on **WebSocket (STOMP)**, **Three.js**, **Spring Boot/Security**, and **PostgreSQL**.
+**GreenBox** is the server of an online game: game logic, movement, PvP combat and environment. Built with **Spring Boot/Security**, **WebSocket (STOMP)** and **H2** (in-memory; the DB is switched in `backend/src/main/resources/application.properties`).
+
+The client lives in **frontend/** — written with **React + Three.js**; it is not covered in detail in this README.
 
 ## Overall Logic of Operation
 - Commands from the client are sent to the server via **WebSocket** (STOMP).
@@ -85,39 +96,54 @@ docker compose up --build
   - calls services to process commands and calculate game logic,
   - works with game repositories, saves data from game entities to DB entities.
 - During command execution, data is sent to the client via personal **WS channels**.
-- The client updates the character state as it receives data and its own game loop.
 - There are also **information channels**:
   - PvP log,
   - weapon reload log,
   - notifications about exceeding the allowable shooting distance,
   - notifications about exceeding the attack command limit.
-  - Architecture of controllers and WebSocket ([INFO.md](INFO.md))
+- Architecture of controllers and WebSocket: [INFO.md](INFO.md).
 
-## Project Structure
-- **config** — Security, WebSocket, and simple logger settings.
-- **gameloop** — server game loop, works with threads. Saves player parameters to the DB (every n time).
+## Backend Structure
+- **config** — Security, WebSocket and logger settings plus game configs (`game`: tick length, healing parameters, etc.).
+- **gameloop** — server game loop: processes command queues on every tick, calculates game logic, periodically saves state to the DB.
 - **manager**
-  - `combat` — PvP calculation,
-  - `environment` — calculation of visible positions and objects,
-  - `event` — game events,
+  - `combat` — PvP calculation: distance, damage, cooldown and attack limit,
+  - `environment` — calculation of visible positions and objects, personal character info,
+  - `event` — game events (PvP results, healing),
+  - `heal` — gradual healing of the winner,
   - `move` — movement in the game world.
 - **model** — models for DB, DTO, game loop models, mappers.
-- **pool** — command repositories, players, weapons, etc. `CommandPoolInitBean` describes repository beans.
+- **pool** — command, player, weapon repositories, etc. `CommandPoolInitBean` describes repository beans.
 - **world** — player initialization.
+- **exception** — game exceptions.
 
 ## Server Game Logic
-- The server knows the player's position and, after receiving the endpoint from the client, calculates the movement, passing each step back.
-- Movement commands do not accumulate: movement is performed only to one endpoint (if necessary, it can be extended to a series of commands: point A → B → C, etc.). Movement speed depends on the player's speed indicator.
-- Players can attack each other. Upon clicking on an opponent, a command is sent to the server.
-- Only **4 attacks** can be performed in a row, after which time is required to reload the weapon.
+
+### Movement
+- The server is the single source of truth: the client sends only an endpoint; the server calculates the steps (200 ms tick, ±1 per axis) and returns the position.
+- Step speed depends on the player's speed stat. Movement commands do not accumulate: movement goes only to a single endpoint.
+
+### Combat
+- Clicking an opponent sends a command to the server; the server checks the **distance** (Euclidean distance must not exceed the weapon range; exactly on the boundary counts as a hit) and the **cooldown**.
+- Up to **4 attacks** can be performed in a row without a cooldown, after which the weapon reloads according to its `shootSpeed`.
+- Weapon stats (including range) are sent to the client only over the **personal** WS channel; they are hidden from other players.
 - The battle turn is displayed in the **PvP log**, available by clicking on the swords icon.
+
+### Characters
+- All stats (HP, maxHP, speed, position) live only on the server.
+- Death results in a respawn with HP 10. The PvP winner is healed: 25% of the loser's maxHP over 60 seconds in ticks, capped at the winner's own maxHP.
+
+### WS Channels
+- **personal** — character and weapon info, own position, command results;
+- **shared environment (env)** — what the player can see;
+- **combat notifications** — PvP log, weapon cooldown, out-of-range warnings, attack limit.
 
 ![Game Demonstration](game.gif)
 
 ## Repository Structure
-- **backend/** — server side (Spring Boot).
-- **frontend/** — client side (React + Three.js), under development.
-- **docker/** — Caddyfile and Dockerfile for the HTTPS setup of client and backend.
+- **backend/** — server side (Spring Boot), the core of the project.
+- **frontend/** — client side (React + Three.js).
+- **docker/** — Caddyfile and Dockerfile for the HTTPS setup.
 - **docker-compose.yml** — runs the whole stack in Docker.
 
 ## Launch
@@ -128,22 +154,12 @@ cd backend
 mvn spring-boot:run
 ```
 
-### Frontend
-```bash
-cd frontend
-npm install
-npm run dev
-```
-- Open [http://localhost:5173](http://localhost:5173) and log in as `user1:1234`.
-- The client talks to the backend directly (default `http://localhost:8080`). The address is configured in `frontend/src/config/BackendConfig.ts` via the `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` env variables (see `frontend/.env.example`). CORS is already enabled on the backend.
-- Client production build: `npm run build` (output in `frontend/dist/`).
-
-### Docker (client + backend over HTTPS)
+### Docker (whole stack over HTTPS)
 ```bash
 docker compose up --build
 ```
 - Open [https://localhost](https://localhost) — static client files and API/WS are served through Caddy over HTTPS; `http://localhost` redirects to HTTPS.
 - The certificate for `localhost` is issued by Caddy's internal CA: the browser will show a warning; get the root CA with: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`.
-- The backend is not published to the host — it is only reachable inside the compose network; the client image is built with `VITE_BACKEND_HOST=same-origin` (address taken from the page URL).
+- The backend is not published to the host — it is only reachable inside the compose network.
 - Logs: `docker compose logs -f backend`.
 - Player initialization is in the **world** package, class **PlayerInitializer**.
