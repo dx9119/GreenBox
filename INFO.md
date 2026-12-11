@@ -2,16 +2,7 @@
 
 ## Контроллеры
 
-### 1. StartGameController
-**Пакет:** `com.ukhanov.greenbox.world`
-
-| Метод | Тип | Путь | Назначение |
-|-------|-----|------|------------|
-| `GET /game` | HTML | `/game` | Рендерит игровой UI (Thymeleaf шаблон `index`). Передаёт username аутентифицированного пользователя в представление. Точка входа в игру. |
-
----
-
-### 2. MoveController
+### 1. MoveController
 **Пакет:** `com.ukhanov.greenbox.manager.move`
 
 | Метод | WS-топик | Назначение |
@@ -20,7 +11,7 @@
 
 ---
 
-### 3. CombatController
+### 2. CombatController
 **Пакет:** `com.ukhanov.greenbox.manager.combat`
 
 | Метод | WS-топик | Назначение |
@@ -29,7 +20,7 @@
 
 ---
 
-### 4. EnvironmentController
+### 3. EnvironmentController
 **Пакет:** `com.ukhanov.greenbox.manager.environment`
 
 | Метод | WS-топик | Назначение |
