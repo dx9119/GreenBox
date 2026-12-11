@@ -6,10 +6,12 @@ import com.ukhanov.greenbox.config.game.HealConfig;
 import com.ukhanov.greenbox.exception.GameException;
 import com.ukhanov.greenbox.manager.combat.dto.KamikazeResult;
 import com.ukhanov.greenbox.manager.heal.HealService;
+import com.ukhanov.greenbox.model.player.dto.CharacterInfo;
 import com.ukhanov.greenbox.model.player.dto.PlayerGL;
 import com.ukhanov.greenbox.model.position.Position;
 import com.ukhanov.greenbox.pool.CommandPool;
 import com.ukhanov.greenbox.pool.PlayerPool;
+import com.ukhanov.greenbox.pool.WeaponPool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,8 @@ public class PlayerEvent {
     private CommandPool<AttackCommand> attackPool;
     @Autowired
     private HealService healService;
+    @Autowired
+    private WeaponPool weaponPool;
 
     public void playerDead(String looser, String winner, AttackCommand command) {
 
@@ -45,11 +49,11 @@ public class PlayerEvent {
                 looserGL.setPosition(new Position(2, 0, 0));
                 looserGL.setHP(10.0);
 
-                // Отправка обновленного состояния
+                // Отправка обновленного состояния (личный топик: персонаж + оружие)
                 simpMessagingTemplate.convertAndSendToUser(
                         looserGL.getName(),
                         "/topic/info",
-                        looserGL);
+                        new CharacterInfo(looserGL, weaponPool.getDefaultWeaponInfo()));
                 GameLogger.info("playerDead: Отправлено info обновление looser=" + looserGL.getName());
 
                 // Этап: Проверка на самоуничтожение

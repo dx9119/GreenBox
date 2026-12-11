@@ -3,7 +3,7 @@ import { gameStore } from './store'
 import { formatCombatMessage } from './combatLog'
 import { gameAudio } from './audio'
 import { backendConfig } from '../config/BackendConfig'
-import type { PlayerGL, PlayerInfo, Position } from '../types'
+import type { PlayerGL, PlayerInfo, Position, WeaponInfo } from '../types'
 
 function normalizePlayer(raw: Record<string, unknown>): PlayerGL {
   const hp = (raw.HP ?? raw.hp ?? 0) as number
@@ -29,7 +29,13 @@ export class GameConnection {
         gameStore.setWsStatus('connected')
 
         client.subscribe('/user/topic/info', (msg) => {
-          gameStore.setMe(normalizePlayer(JSON.parse(msg.body)))
+          // личная информация: персонаж + характеристики его оружия
+          const data = JSON.parse(msg.body) as {
+            player?: Record<string, unknown>
+            weapon?: WeaponInfo
+          }
+          gameStore.setMe(normalizePlayer(data.player ?? (data as Record<string, unknown>)))
+          gameStore.setWeapon(data.weapon ?? null)
         })
 
         client.subscribe('/user/topic/position', (msg) => {

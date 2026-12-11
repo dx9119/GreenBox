@@ -14,6 +14,18 @@ export interface PlayerInfo {
   position: { x: number; y: number; z: number }
 }
 
+/** Характеристики оружия персонажа — только его личные (из /topic/info). */
+export interface WeaponInfo {
+  name: string
+  damage: number
+  shootSpeed: number
+  price: number
+  hpCost: number
+  visible: boolean
+  /** Дальность (радиус поражения), юнитов. */
+  distance: number
+}
+
 export interface PlayerGL {
   id: number
   name: string

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { PlayerGL, PlayerInfo, Position } from '../types'
+import type { PlayerGL, PlayerInfo, Position, WeaponInfo } from '../types'
 
 export type LogKind = 'info' | 'success' | 'error' | 'warning' | 'attack' | 'result'
 
@@ -15,6 +15,8 @@ export type WsStatus = 'disconnected' | 'connecting' | 'connected'
 export interface GameState {
   me: PlayerGL | null
   others: Record<string, PlayerInfo>
+  /** Оружие персонажа (личная характеристика, от бекенда). */
+  weapon: WeaponInfo | null
   log: LogEntry[]
   wsStatus: WsStatus
   muted: boolean
@@ -28,6 +30,7 @@ export interface GameState {
 let state: GameState = {
   me: null,
   others: {},
+  weapon: null,
   log: [],
   wsStatus: 'disconnected',
   muted: false,
@@ -64,6 +67,10 @@ export const gameStore = {
     const others: Record<string, PlayerInfo> = {}
     for (const p of list) others[p.name] = p
     set({ others })
+  },
+
+  setWeapon(weapon: WeaponInfo | null) {
+    set({ weapon })
   },
 
   updateOwnPosition(pos: Position) {
@@ -111,6 +118,7 @@ export const gameStore = {
     set({
       me: null,
       others: {},
+      weapon: null,
       log: [],
       wsStatus: 'disconnected',
       damageFlash: 0,

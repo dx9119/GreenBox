@@ -101,6 +101,8 @@ export class GameScene {
   private rotating = false
   private effects: Fx[] = []
   private attackAnim = 0
+  private rangeRing: THREE.Mesh | null = null
+  private attackRange: number | null = null
   private raf = 0
   private resizeObserver: ResizeObserver
   private disposed = false
@@ -200,6 +202,11 @@ export class GameScene {
       // Затухание визуальных эффектов (лазер, вспышки)
       this.updateEffects(dt)
 
+      // Кольцо радиуса атаки следует за своим персонажем
+      if (this.rangeRing) {
+        this.rangeRing.position.set(this.self.position.x, 0.02, this.self.position.z)
+      }
+
       // Камера следует за ФАКТИЧЕСКОЙ позицией меша, а не за скачковым target
       if (this.selfMovement.initialized) {
         const focus = this.self.position
@@ -236,8 +243,42 @@ export class GameScene {
     this.selfLabel.setText(labelFor(player.name, player.HP))
   }
 
-  setOthers(list: PlayerInfo[]) {
-    const seen = new Set<string>()
+  /**
+   * Радиус поражения своего оружия (из личной инфо от бекенда).
+   * Отрисовывает кольцо вокруг персонажа; null — убрать кольцо.
+   */
+  setAttackRange(distance: number | null): void {
+    if (distance === this.attackRange) return
+    this.attackRange = distance
+
+    if (this.rangeRing) {
+      this.scene.remove(this.rangeRing)
+      this.rangeRing.geometry.dispose()
+      ;(this.rangeRing.material as THREE.Material).dispose()
+      this.rangeRing = null
+    }
+    if (distance == null || distance <= 0) return
+
+    const geometry = new THREE.RingGeometry(
+      Math.max(0.1, distance - 0.15),
+      distance,
+      96,
+    )
+    const material = new THREE.MeshBasicMaterial({
+      color: 0x4ade80,
+      transparent: true,
+      opacity: 0.35,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+    const ring = new THREE.Mesh(geometry, material)
+    ring.rotation.x = -Math.PI / 2
+    ring.position.set(this.self.position.x, 0.02, this.self.position.z)
+    this.scene.add(ring)
+    this.rangeRing = ring
+  }
+
+  setOthers(list: PlayerInfo[]) {    const seen = new Set<string>()
 
     for (const info of list) {
       seen.add(info.name)

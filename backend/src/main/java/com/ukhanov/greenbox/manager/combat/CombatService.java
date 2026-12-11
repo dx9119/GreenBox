@@ -90,7 +90,8 @@ public class CombatService {
 
                     GameLogger.info("singleAttackInit: Проверка дистанции: attacker=" + attackerName + ", target=" + command.getTargetNick() + ", dist=" + distance + ", max=" + weapon.getDistance());
 
-                    if (distance >= weapon.getDistance()) {
+                    // Отказ только если цель ДАЛЬШЕ радиуса (ровно на границе — попадание)
+                    if (distance > weapon.getDistance()) {
                         simpMessagingTemplate.convertAndSendToUser(
                                 attackerName,
                                 "/topic/combat",

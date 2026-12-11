@@ -14,12 +14,31 @@ export function GameCanvas() {
     const scene = new GameScene(container, {
       onMove: (x, z) => connection.sendMove(x, z),
       onAttack: (name) => {
+        const state = gameStore.getState()
+
         // оружие на перезарядке — выстрела и эффектов нет
         if (gameStore.isCooldownActive()) {
           gameStore.pulseCooldown()
-          if (!gameStore.getState().muted) gameAudio.cooldown()
+          if (!state.muted) gameAudio.cooldown()
           return false
         }
+
+        // цель вне радиуса поражения — выстрела нет (сервер тоже отклонит)
+        const range = state.weapon?.distance
+        const target = state.others[name]
+        if (range != null && state.me && target) {
+          const dx = state.me.position.x - target.position.x
+          const dz = state.me.position.z - target.position.z
+          if (Math.hypot(dx, dz) > range) {
+            gameStore.appendLog(
+              `Слишком далеко: "${name}" вне радиуса атаки`,
+              'warning',
+            )
+            if (!state.muted) gameAudio.cooldown()
+            return false
+          }
+        }
+
         connection.sendAttack(name)
         return true
       },
@@ -29,6 +48,7 @@ export function GameCanvas() {
       const state = gameStore.getState()
       if (state.me) scene.setSelf(state.me)
       scene.setOthers(Object.values(state.others))
+      scene.setAttackRange(state.weapon?.distance ?? null)
     }
 
     sync()

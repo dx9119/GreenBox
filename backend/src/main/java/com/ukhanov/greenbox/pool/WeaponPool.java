@@ -2,6 +2,7 @@ package com.ukhanov.greenbox.pool;
 
 import com.ukhanov.greenbox.model.position.Position;
 import com.ukhanov.greenbox.model.weapon.dto.WeaponGL;
+import com.ukhanov.greenbox.model.weapon.dto.WeaponInfo;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -34,6 +35,14 @@ public class WeaponPool {
 
     public WeaponGL getDefaultWeapon(){
         return this.ownerWeaponMap.get("0609-default-gun");
+    }
+
+    /** Информация о дефолтном оружии для отправки клиенту (личный топик). */
+    public WeaponInfo getDefaultWeaponInfo() {
+        WeaponGL w = getDefaultWeapon();
+        return new WeaponInfo(
+                w.getName(), w.getDamage(), w.getShootSpeed(),
+                w.getPrice(), w.getHpCost(), w.getVisible(), w.getDistance());
     }
 
     public int size() {
