@@ -8,7 +8,8 @@ export interface PlayerInfo {
   name: string
   HP: number
   winCount: number
-  position: Position
+  speed: number
+  position: { x: number; y: number; z: number }
 }
 
 export interface PlayerGL {

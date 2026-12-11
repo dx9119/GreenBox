@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import type { PlayerGL, PlayerInfo } from '../types'
+import { MovementModel } from '../game/MovementModel'
+import { CameraConfig } from '../config/CameraConfig'
 
 export interface SceneCallbacks {
   onMove(x: number, z: number): void
@@ -9,7 +11,7 @@ export interface SceneCallbacks {
 interface OtherPlayer {
   group: THREE.Group
   label: PlayerLabel
-  target: THREE.Vector3
+  movement: MovementModel
 }
 
 /** Текстовый лейбл над головой (имя + HP), обновляемый на лету. */
@@ -72,10 +74,15 @@ export class GameScene {
   private ground: THREE.Mesh
   private self: THREE.Group
   private selfLabel: PlayerLabel
-  private selfTarget = new THREE.Vector3(2, 0, 0)
+  private selfMovement = new MovementModel()
   private others = new Map<string, OtherPlayer>()
+  private clock = new THREE.Clock()
   private raycaster = new THREE.Raycaster()
   private pointer = new THREE.Vector2()
+  private camPosition = new THREE.Vector3()
+  private camLookAt = new THREE.Vector3()
+  private camDesired = new THREE.Vector3()
+  private camFocus = new THREE.Vector3()
   private raf = 0
   private resizeObserver: ResizeObserver
   private disposed = false
@@ -97,8 +104,14 @@ export class GameScene {
     this.scene.fog = new THREE.Fog(0x0b1410, 40, 90)
 
     this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 200)
-    this.camera.position.set(2, 14, 16)
-    this.camera.lookAt(2, 0, 0)
+    this.camPosition.set(
+      CameraConfig.OFFSET_X,
+      CameraConfig.OFFSET_Y,
+      CameraConfig.OFFSET_Z,
+    )
+    this.camLookAt.set(0, CameraConfig.LOOK_AT_HEIGHT, 0)
+    this.camera.position.copy(this.camPosition)
+    this.camera.lookAt(this.camLookAt)
 
     const ambient = new THREE.AmbientLight(0xffffff, 0.7)
     const dir = new THREE.DirectionalLight(0xffffff, 1.2)
@@ -124,7 +137,6 @@ export class GameScene {
     this.self = this.createPlayerMesh(0x4ade80)
     this.selfLabel = new PlayerLabel()
     this.self.add(this.selfLabel.sprite)
-    this.self.position.copy(this.selfTarget)
     this.scene.add(this.self)
 
     // Обработчики ввода
@@ -138,22 +150,39 @@ export class GameScene {
       if (this.disposed) return
       this.raf = requestAnimationFrame(animate)
 
-      // плавное движение своего персонажа к целевой позиции
-      this.self.position.lerp(this.selfTarget, 0.15)
+      const dt = this.clock.getDelta()
 
-      // плавное движение остальных
-      for (const other of this.others.values()) {
-        other.group.position.lerp(other.target, 0.15)
+      // Равномерное движение своего персонажа (скорость из характеристики speed)
+      if (this.selfMovement.initialized) {
+        const p = this.selfMovement.update(dt)
+        this.self.position.set(p.x, p.y, p.z)
       }
 
-      // камера следует за персонажем
-      const desired = new THREE.Vector3(
-        this.selfTarget.x,
-        14,
-        this.selfTarget.z + 14,
-      )
-      this.camera.position.lerp(desired, 0.08)
-      this.camera.lookAt(this.selfTarget.x, 1, this.selfTarget.z)
+      // Равномерное движение остальных
+      for (const other of this.others.values()) {
+        const p = other.movement.update(dt)
+        other.group.position.set(p.x, p.y, p.z)
+      }
+
+      // Камера следует за ФАКТИЧЕСКОЙ позицией меша, а не за скачковым target
+      if (this.selfMovement.initialized) {
+        const focus = this.self.position
+        this.camDesired.set(
+          focus.x + CameraConfig.OFFSET_X,
+          focus.y + CameraConfig.OFFSET_Y,
+          focus.z + CameraConfig.OFFSET_Z,
+        )
+        const alpha = CameraConfig.alpha(dt)
+        this.camPosition.lerp(this.camDesired, alpha)
+        this.camFocus.set(
+          focus.x,
+          focus.y + CameraConfig.LOOK_AT_HEIGHT,
+          focus.z,
+        )
+        this.camLookAt.lerp(this.camFocus, alpha)
+        this.camera.position.copy(this.camPosition)
+        this.camera.lookAt(this.camLookAt)
+      }
 
       this.renderer.render(this.scene, this.camera)
     }
@@ -161,9 +190,10 @@ export class GameScene {
   }
 
   setSelf(player: PlayerGL) {
-    this.selfTarget.set(
+    this.selfMovement.setSpeed(player.speed)
+    this.selfMovement.setTarget(
       player.position.x,
-      player.position.y ?? 0,
+      player.position.y,
       player.position.z,
     )
     this.selfLabel.setText(labelFor(player.name, player.HP))
@@ -183,11 +213,24 @@ export class GameScene {
         const label = new PlayerLabel()
         group.add(label.sprite)
 
+        const movement = new MovementModel()
+        movement.setSpeed(info.speed)
+        movement.setTarget(
+          info.position.x,
+          info.position.y,
+          info.position.z,
+        )
+
         this.scene.add(group)
-        other = { group, label, target: group.position.clone() }
+        other = { group, label, movement }
         this.others.set(info.name, other)
       }
-      other.target.set(info.position.x, info.position.y, info.position.z)
+      other.movement.setSpeed(info.speed)
+      other.movement.setTarget(
+        info.position.x,
+        info.position.y,
+        info.position.z,
+      )
       other.label.setText(labelFor(info.name, info.HP))
     }
 

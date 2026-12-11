@@ -2,6 +2,7 @@ package com.ukhanov.greenbox.manager.move;
 
 import com.ukhanov.greenbox.pool.command.MoveCommand;
 import com.ukhanov.greenbox.config.game.GameLogger;
+import com.ukhanov.greenbox.config.game.GameTimingConfig;
 import com.ukhanov.greenbox.model.player.dto.PlayerGL;
 import com.ukhanov.greenbox.model.position.Position;
 import com.ukhanov.greenbox.pool.CommandPool;
@@ -63,8 +64,9 @@ public class MoveService {
         Instant lastTime = lastMoveTimes.getOrDefault(playerName, Instant.EPOCH);
         Instant now = Instant.now();
 
-        // Проверяем интервал
-        if (Duration.between(lastTime, now).toMillis() < acceptSpeed) {
+        // Проверяем интервал (с учётом тика игрового цикла)
+        if (Duration.between(lastTime, now).toMillis()
+                < GameTimingConfig.stepIntervalMs(acceptSpeed)) {
             return;
         }
 
@@ -80,8 +82,8 @@ public class MoveService {
         }
 
         // Выполняем шаг движения
-        int stepX = Integer.compare(dx, 0);
-        int stepZ = Integer.compare(dz, 0);
+        int stepX = Integer.signum(dx) * GameTimingConfig.MOVE_STEP;
+        int stepZ = Integer.signum(dz) * GameTimingConfig.MOVE_STEP;
 
         Position newPos = new Position(
                 currentPos.getX() + stepX,

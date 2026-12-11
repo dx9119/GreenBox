@@ -1,6 +1,7 @@
 package com.ukhanov.greenbox.gameloop;
 
 import com.ukhanov.greenbox.manager.combat.CombatService;
+import com.ukhanov.greenbox.config.game.GameTimingConfig;
 import com.ukhanov.greenbox.manager.environment.EnvService;
 import com.ukhanov.greenbox.manager.move.MoveService;
 import com.ukhanov.greenbox.model.player.dto.PlayerGL;
@@ -37,12 +38,12 @@ public class GameLoop {
             Runtime.getRuntime().availableProcessors()
     );
 
-    @Scheduled(fixedRate = 200)
+    @Scheduled(fixedRate = GameTimingConfig.GAME_TICK_MS)
     public void loop() {
         spawnThreads();
     }
 
-    @Scheduled(fixedDelay = 1500)
+    @Scheduled(fixedDelay = GameTimingConfig.SAVE_INTERVAL_MS)
     @Transactional
     public void savePlayerLoop() {
         for (PlayerGL playerGL : playerPool.getAllPlayers()) {

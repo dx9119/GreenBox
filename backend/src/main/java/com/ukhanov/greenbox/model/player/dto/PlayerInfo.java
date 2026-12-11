@@ -9,12 +9,14 @@ public class PlayerInfo {
     private final String name;
     private final Double HP;
     private final Long winCount;
+    private final Integer speed;
     private final Position position;
 
-    public PlayerInfo(String name, Double HP, Long winCount, Position position) {
+    public PlayerInfo(String name, Double HP, Long winCount, Integer speed, Position position) {
         this.name = name;
         this.HP = HP;
         this.winCount = winCount;
+        this.speed = speed;
         this.position = position;
     }
 
@@ -32,6 +34,10 @@ public class PlayerInfo {
 
     public Long getWinCount() {
         return winCount;
+    }
+
+    public Integer getSpeed() {
+        return speed;
     }
 
     @Override
@@ -55,6 +61,7 @@ public class PlayerInfo {
                 "name='" + name + '\'' +
                 ", HP=" + HP +
                 ", winCount=" + winCount +
+                ", speed=" + speed +
                 ", position=" + position +
                 '}';
     }
