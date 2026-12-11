@@ -1,0 +1,27 @@
+# GreenBox: статика клиента + прокси на бекенд, всё по HTTPS.
+# Сертификат для localhost выпусается внутренним CA Caddy (tls internal).
+#
+# Важно: API/WS вынесены в handle-блок ДО блока со statikой,
+# иначе try_files перепишет путь на /index.html раньше reverse_proxy.
+
+https://localhost {
+	tls internal
+
+	@api path /ws-game/* /login /logout /h2-console
+
+	handle @api {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv
+		encode gzip
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# HTTP → HTTPS
+http://localhost {
+	redir https://{host}{uri} permanent
+}

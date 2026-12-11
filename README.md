@@ -43,6 +43,8 @@
 - **backend/** — серверная часть (Spring Boot).
 - **frontend/** — клиентская часть (React + Three.js), в разработке.
 - **frontend/legacy-build/** — старый скомпилированный клиент, сохранён как референс (исходники потеряны).
+- **docker/** — Caddyfile и Dockerfile для HTTPS-обвязки клиента и бекенда.
+- **docker-compose.yml** — запуск всего стека через Docker.
 
 ## Запуск
 
@@ -61,6 +63,15 @@ npm run dev
 - Открыть [http://localhost:5173](http://localhost:5173) и войти как `user1:1234`.
 - Клиент обращается к бекенду напрямую (по умолчанию `http://localhost:8080`). Адрес задаётся в `frontend/src/config/BackendConfig.ts` через env-переменные `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` (пример в `frontend/.env.example`). CORS на бекенде уже настроен.
 - Сборка клиента: `npm run build` (результат в `frontend/dist/`).
+
+### Docker (клиент + бекенд по HTTPS)
+```bash
+docker compose up --build
+```
+- Открыть [https://localhost](https://localhost) — статика клиента и API/WS идут через Caddy по HTTPS, `http://localhost` → редирект на HTTPS.
+- Сертификат для `localhost` выпусается внутренним CA Caddy: браузер покажет предупреждение; корневой CA можно получить так: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`.
+- Бекенд наружу не публикуется — только внутренняя сеть compose; клиент в образ собирается с `VITE_BACKEND_HOST=same-origin` (адрес берётся из адреса страницы).
+- Логи: `docker compose logs -f backend`.
 - Инициализация игроков находится в пакете **world**, класс **PlayerInitializer**.
 
 # GreenBox
@@ -108,6 +119,8 @@ npm run dev
 - **backend/** — server side (Spring Boot).
 - **frontend/** — client side (React + Three.js), under development.
 - **frontend/legacy-build/** — old compiled client, kept as a reference (sources lost).
+- **docker/** — Caddyfile and Dockerfile for the HTTPS setup of client and backend.
+- **docker-compose.yml** — runs the whole stack in Docker.
 
 ## Launch
 
@@ -126,4 +139,13 @@ npm run dev
 - Open [http://localhost:5173](http://localhost:5173) and log in as `user1:1234`.
 - The client talks to the backend directly (default `http://localhost:8080`). The address is configured in `frontend/src/config/BackendConfig.ts` via the `VITE_BACKEND_HOST`, `VITE_BACKEND_PORT`, `VITE_BACKEND_SECURE` env variables (see `frontend/.env.example`). CORS is already enabled on the backend.
 - Client production build: `npm run build` (output in `frontend/dist/`).
+
+### Docker (client + backend over HTTPS)
+```bash
+docker compose up --build
+```
+- Open [https://localhost](https://localhost) — static client files and API/WS are served through Caddy over HTTPS; `http://localhost` redirects to HTTPS.
+- The certificate for `localhost` is issued by Caddy's internal CA: the browser will show a warning; get the root CA with: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`.
+- The backend is not published to the host — it is only reachable inside the compose network; the client image is built with `VITE_BACKEND_HOST=same-origin` (address taken from the page URL).
+- Logs: `docker compose logs -f backend`.
 - Player initialization is in the **world** package, class **PlayerInitializer**.

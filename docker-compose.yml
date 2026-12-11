@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      # Caddy терминирует HTTPS: Spring должен строить редиректы как https://
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+
+  caddy:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
