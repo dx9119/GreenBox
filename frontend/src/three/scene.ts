@@ -149,8 +149,10 @@ export class GameScene {
     this.ground.userData.isGround = true
     this.scene.add(this.ground)
 
+    // Сетка со сдвигом 0.5: линии — по границам клеток (полуцелые),
+    // целые координаты бекенда — центры клеток, где стоит персонаж
     const grid = new THREE.GridHelper(120, 120, 0x2f5d3a, 0x1f3f28)
-    grid.position.y = 0.01
+    grid.position.set(0.5, 0.01, 0.5)
     this.scene.add(grid)
 
     // Свой персонаж
