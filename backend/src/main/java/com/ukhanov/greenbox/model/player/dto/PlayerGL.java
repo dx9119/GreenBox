@@ -11,6 +11,7 @@ public class PlayerGL {
     private Integer id;
     private String name;
     private Double HP;
+    private Double maxHP;
     private Double baseDamage;
     private Integer balance;
     private Integer speed;
@@ -21,10 +22,11 @@ public class PlayerGL {
     private PlayerState playerState;
     private Position position;
 
-    public PlayerGL(Integer id, String name, Double HP,Double baseDamage, Integer balance, Integer speed, Map inventoryItems, Integer equippedWeaponId, Long deathCount, Long winCount, PlayerState playerState, Position position) {
+    public PlayerGL(Integer id, String name, Double HP, Double maxHP, Double baseDamage, Integer balance, Integer speed, Map inventoryItems, Integer equippedWeaponId, Long deathCount, Long winCount, PlayerState playerState, Position position) {
         this.id = id;
         this.name = name;
         this.HP = HP;
+        this.maxHP = maxHP;
         this.baseDamage = baseDamage;
         this.balance = balance;
         this.speed = speed;
@@ -46,6 +48,14 @@ public class PlayerGL {
 
     public Double getHP() {
         return HP;
+    }
+
+    public Double getMaxHP() {
+        return maxHP;
+    }
+
+    public void setMaxHP(Double maxHP) {
+        this.maxHP = maxHP;
     }
 
     public Double getBaseDamage() {
@@ -140,6 +150,7 @@ public class PlayerGL {
         return Objects.equals(this.id, entity.id) &&
                 Objects.equals(this.name, entity.name) &&
                 Objects.equals(this.HP, entity.HP) &&
+                Objects.equals(this.maxHP, entity.maxHP) &&
                 Objects.equals(this.baseDamage, entity.baseDamage) &&
                 Objects.equals(this.balance, entity.balance) &&
                 Objects.equals(this.speed, entity.speed) &&
@@ -153,7 +164,7 @@ public class PlayerGL {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, HP, baseDamage, balance, speed, inventoryItems, equippedWeaponId, deathCount, winCount, playerState, position);
+        return Objects.hash(id, name, HP, maxHP, baseDamage, balance, speed, inventoryItems, equippedWeaponId, deathCount, winCount, playerState, position);
     }
 
     @Override
@@ -162,6 +173,7 @@ public class PlayerGL {
                 "id=" + id +
                 ", name='" + name + '\'' +
                 ", HP=" + HP +
+                ", maxHP=" + maxHP +
                 ", baseDamage=" + baseDamage +
                 ", balance=" + balance +
                 ", speed=" + speed +

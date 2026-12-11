@@ -22,6 +22,7 @@ public class PlayerInitializer implements CommandLineRunner {
             Player user1 = new Player();
             user1.setName("user1");
             user1.setHP(15.0);
+            user1.setMaxHP(15.0);
             user1.setOnline(false);
             user1.setPosition(new Position(2,0,0));
             playerRepo.save(user1);
@@ -33,6 +34,7 @@ public class PlayerInitializer implements CommandLineRunner {
             Player user2 = new Player();
             user2.setName("user2");
             user2.setHP(15.0);
+            user2.setMaxHP(15.0);
             user2.setOnline(false);
             user2.setPosition(new Position(1,0,0));
             playerRepo.save(user2);
@@ -44,6 +46,7 @@ public class PlayerInitializer implements CommandLineRunner {
             Player user3 = new Player();
             user3.setName("user3");
             user3.setHP(110.0);
+            user3.setMaxHP(110.0);
             user3.setOnline(false);
             user3.setPosition(new Position(3,0,0));
             playerRepo.save(user3);
@@ -55,6 +58,7 @@ public class PlayerInitializer implements CommandLineRunner {
             Player user4 = new Player();
             user4.setName("test");
             user4.setHP(10.0);
+            user4.setMaxHP(10.0);
             user4.setOnline(false);
             user4.setPosition(new Position(4,0,0));
             playerRepo.save(user4);

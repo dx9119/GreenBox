@@ -2,8 +2,10 @@ package com.ukhanov.greenbox.manager.event;
 
 import com.ukhanov.greenbox.pool.command.AttackCommand;
 import com.ukhanov.greenbox.config.game.GameLogger;
+import com.ukhanov.greenbox.config.game.HealConfig;
 import com.ukhanov.greenbox.exception.GameException;
 import com.ukhanov.greenbox.manager.combat.dto.KamikazeResult;
+import com.ukhanov.greenbox.manager.heal.HealService;
 import com.ukhanov.greenbox.model.player.dto.PlayerGL;
 import com.ukhanov.greenbox.model.position.Position;
 import com.ukhanov.greenbox.pool.CommandPool;
@@ -20,6 +22,8 @@ public class PlayerEvent {
     private SimpMessagingTemplate simpMessagingTemplate;
     @Autowired
     private CommandPool<AttackCommand> attackPool;
+    @Autowired
+    private HealService healService;
 
     public void playerDead(String looser, String winner, AttackCommand command) {
 
@@ -88,8 +92,11 @@ public class PlayerEvent {
             synchronized (winnerGL) {
                 Long winLong = winnerGL.getWinCount();
                 winnerGL.setWinCount((winLong != null ? winLong + 1 : 1L));
-                // Этап: Обновление состояния победителя
-                winnerGL.setHP(10.0);
+                // Этап: лечение победителя — не более 25% от maxHP проигравшего,
+                // частями по игровым тикам в течение минуты (HealService)
+                Double loserMaxHp = looserGL.getMaxHP();
+                double totalHeal = HealConfig.totalHeal(loserMaxHp != null ? loserMaxHp : 0);
+                healService.startHeal(winnerGL.getName(), totalHeal);
                 // Этап: Отправка результата PvP
                 simpMessagingTemplate.convertAndSendToUser(
                         winnerGL.getName(),

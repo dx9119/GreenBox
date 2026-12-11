@@ -3,6 +3,7 @@ package com.ukhanov.greenbox.gameloop;
 import com.ukhanov.greenbox.manager.combat.CombatService;
 import com.ukhanov.greenbox.config.game.GameTimingConfig;
 import com.ukhanov.greenbox.manager.environment.EnvService;
+import com.ukhanov.greenbox.manager.heal.HealService;
 import com.ukhanov.greenbox.manager.move.MoveService;
 import com.ukhanov.greenbox.model.player.dto.PlayerGL;
 import com.ukhanov.greenbox.model.player.mapper.PlayerMapper;
@@ -32,6 +33,8 @@ public class GameLoop {
     private PlayerMapper playerMapper;
     @Autowired
     private PlayerRepo playerRepo;
+    @Autowired
+    private HealService healService;
 
     // Пул потоков для обработки игроков
     private final ExecutorService executorService = Executors.newFixedThreadPool(
@@ -40,6 +43,7 @@ public class GameLoop {
 
     @Scheduled(fixedRate = GameTimingConfig.GAME_TICK_MS)
     public void loop() {
+        healService.applyTick(); // постепенное лечение победителей
         spawnThreads();
     }
 

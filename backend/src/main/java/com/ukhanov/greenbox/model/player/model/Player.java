@@ -17,6 +17,8 @@ public class Player implements HaveHP, HavePosition {
     private Integer id;
     private String name = "noname";
     private Double HP = 12.0;
+    /** Максимально доступное здоровье персонажа (потолок для лечения). */
+    private Double maxHP = 15.0;
     @Version
     private Long version;
     private Double baseDamage=1.1;
@@ -54,6 +56,7 @@ public class Player implements HaveHP, HavePosition {
                 "id=" + id +
                 ", name='" + name + '\'' +
                 ", HP=" + HP +
+                ", maxHP=" + maxHP +
                 ", version=" + version +
                 ", baseDamage=" + baseDamage +
                 ", balance=" + balance +
@@ -77,6 +80,14 @@ public class Player implements HaveHP, HavePosition {
     @Override
     public Double getHP() {
         return this.HP;
+    }
+
+    public Double getMaxHP() {
+        return maxHP;
+    }
+
+    public void setMaxHP(Double maxHP) {
+        this.maxHP = maxHP;
     }
 
     @Override
