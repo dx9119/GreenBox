@@ -28,7 +28,7 @@
   - `move` — перемещение по игровому миру.
 - **model** — модели для БД, DTO, модели игрового цикла, мапперы.
 - **pool** — хранилища команд, игроков, оружия и т.д. `CommandPoolInitBeen` описывает бины хранилищ.
-- **world** — контроллер запуска игры, инициализация игроков.
+- **world** — инициализация игроков.
 
 ## Серверная игровая логика
 - Сервер знает положение игрока и после получения конечной точки от клиента рассчитывает движение, передавая каждый шаг обратно.
@@ -45,9 +45,22 @@
 - **frontend/legacy-build/** — старый скомпилированный клиент, сохранён как референс (исходники потеряны).
 
 ## Запуск
-- Запустить бекенд из каталога `backend/` через Maven (`spring-boot:run`).
-- Перейти на [http://localhost:8080/login](http://localhost:8080/login).
-- Ввести `user1:1234`.
+
+### Бекенд
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+### Фронтенд
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Открыть [http://localhost:5173](http://localhost:5173) и войти как `user1:1234`.
+- Vite проксирует `/login`, `/logout` и WebSocket `/ws-game` на бекенд (localhost:8080), поэтому бекенд должен быть запущен заранее.
+- Сборка клиента: `npm run build` (результат в `frontend/dist/`).
 - Инициализация игроков находится в пакете **world**, класс **PlayerInitializer**.
 
 # GreenBox
@@ -80,7 +93,7 @@
   - `move` — movement in the game world.
 - **model** — models for DB, DTO, game loop models, mappers.
 - **pool** — command repositories, players, weapons, etc. `CommandPoolInitBean` describes repository beans.
-- **world** — game launch controller, player initialization.
+- **world** — player initialization.
 
 ## Server Game Logic
 - The server knows the player's position and, after receiving the endpoint from the client, calculates the movement, passing each step back.
@@ -97,7 +110,20 @@
 - **frontend/legacy-build/** — old compiled client, kept as a reference (sources lost).
 
 ## Launch
-- Run the backend from the `backend/` directory via Maven (`spring-boot:run`).
-- Go to [http://localhost:8080/login](http://localhost:8080/login).
-- Enter `user1:1234`.
+
+### Backend
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Open [http://localhost:5173](http://localhost:5173) and log in as `user1:1234`.
+- Vite proxies `/login`, `/logout`, and the `/ws-game` WebSocket to the backend (localhost:8080), so the backend must be running first.
+- Client production build: `npm run build` (output in `frontend/dist/`).
 - Player initialization is in the **world** package, class **PlayerInitializer**.
