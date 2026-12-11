@@ -63,6 +63,39 @@
 - **docker-compose.yml** — запуск всего стека через Docker.
 - **Makefile** — быстрый запуск одной командой (`make`, `make help`).
 
+## Зависимости и версии
+
+### Бекенд (`backend/pom.xml`)
+| Библиотека | Версия |
+|---|---|
+| Java | 24 |
+| Spring Boot (parent, включая Spring Framework, Security, WebSocket, JPA, Validation) | 3.5.5 |
+| MapStruct | 1.6.3 |
+| H2 | 2.3.232 |
+| PostgreSQL JDBC | 42.7.7 |
+| JUnit Jupiter | 5.10.0 |
+| Mockito (+ JUnit 5 интеграция) | 5.10.0 |
+| spring-security-test | управляется Spring Boot |
+
+### Клиент (`frontend/package.json`)
+| Библиотека | Версия |
+|---|---|
+| React / React DOM | 19.3.1 |
+| Three.js | 0.187.0 |
+| @stomp/stompjs | 7.5.0 |
+| TypeScript | 7.0.2 |
+| Vite | 8.4.2 |
+| @vitejs/plugin-react | 6.3.1 |
+| @types/react / @types/react-dom / @types/three | 19.3.3 / 19.3.0 / 0.187.0 |
+
+### Сборка и Docker
+| Инструмент | Версия (образ) |
+|---|---|
+| Maven (сборка бекенда) | 3.9.11 (eclipse-temurin-24-alpine) |
+| JRE бекенда | eclipse-temurin 24-alpine |
+| Node (сборка клиента) | 24-alpine |
+| Caddy (HTTPS-прокси) | 2-alpine |
+
 ## Запуск
 
 ### Быстро (Makefile)
@@ -165,6 +198,39 @@ The client lives in **frontend/** — written with **React + Three.js**; it is n
 - **docker/** — Caddyfile and Dockerfile for the HTTPS setup.
 - **docker-compose.yml** — runs the whole stack in Docker.
 - **Makefile** — one-command quick start (`make`, `make help`).
+
+## Dependencies and Versions
+
+### Backend (`backend/pom.xml`)
+| Library | Version |
+|---|---|
+| Java | 24 |
+| Spring Boot (parent; includes Spring Framework, Security, WebSocket, JPA, Validation) | 3.5.5 |
+| MapStruct | 1.6.3 |
+| H2 | 2.3.232 |
+| PostgreSQL JDBC | 42.7.7 |
+| JUnit Jupiter | 5.10.0 |
+| Mockito (+ JUnit 5 integration) | 5.10.0 |
+| spring-security-test | managed by Spring Boot |
+
+### Frontend (`frontend/package.json`)
+| Library | Version |
+|---|---|
+| React / React DOM | 19.3.1 |
+| Three.js | 0.187.0 |
+| @stomp/stompjs | 7.5.0 |
+| TypeScript | 7.0.2 |
+| Vite | 8.4.2 |
+| @vitejs/plugin-react | 6.3.1 |
+| @types/react / @types/react-dom / @types/three | 19.3.3 / 19.3.0 / 0.187.0 |
+
+### Build & Docker
+| Tool | Version (image) |
+|---|---|
+| Maven (backend build) | 3.9.11 (eclipse-temurin-24-alpine) |
+| Backend JRE | eclipse-temurin 24-alpine |
+| Node (frontend build) | 24-alpine |
+| Caddy (HTTPS proxy) | 2-alpine |
 
 ## Launch
 
